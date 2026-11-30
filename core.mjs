@@ -1,0 +1,36 @@
+export const BLOCKLIST='https://thearticle.github.io/c3-adblock-blocklist/domains/';
+export const initialInvoice=()=>({seller:{name:'',address:'',email:'',phone:'0813 8583 1450'},buyer:{name:'',address:'',email:''},number:'',date:'2026-11-30',due:'',currency:'IDR',draft:true,items:[{description:'ESP32-C3 AdBlock package',contents:['ESP32c3 AdBlock Engine','Type C Cable','Heatsink & Thermal Pad'],quantity:1,unitPrice:100000}],discount:0,taxPercent:0,shipping:0,chargesConfirmed:false,payment:{method:'',provider:'',accountName:'',accountNumber:''},notes:'',blocklist:BLOCKLIST});
+const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+function str(v,name,max=1000){if(typeof v!=='string'||v.length>max)throw Error(`Invalid ${name}. Please use shorter plain text.`);return v.trim();}
+function num(v,name,max=1e11,nullable=false){if(nullable&&v===null)return null;if(typeof v!=='number'||!Number.isFinite(v)||v<0||v>max||!Number.isInteger(v))throw Error(`Invalid ${name}. Use a non-negative whole number.`);return v;}
+export function validateInvoice(v){
+ if(!isObj(v)||!isObj(v.seller)||!isObj(v.buyer)||!isObj(v.payment))throw Error('The invoice details are incomplete. Please try again.');
+ const o={seller:{},buyer:{},payment:{}};
+ for(const k of ['name','address','email','phone'])o.seller[k]=str(v.seller[k],`seller ${k}`,k==='address'?600:200);
+ for(const k of ['name','address','email'])o.buyer[k]=str(v.buyer[k],`buyer ${k}`,k==='address'?600:200);
+ for(const k of ['method','provider','accountName','accountNumber'])o.payment[k]=str(v.payment[k],`payment ${k}`,200);
+ o.number=str(v.number,'invoice number',100);o.date=str(v.date,'date',10);
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(o.date)||!Number.isFinite(Date.parse(o.date+'T12:00:00Z'))||new Date(o.date+'T12:00:00Z').toISOString().slice(0,10)!==o.date)throw Error('Choose a valid invoice date.');
+ o.due=str(v.due,'payment terms',300);if(v.currency!=='IDR')throw Error('This workspace currently calculates in IDR.');o.currency='IDR';
+ if(typeof v.draft!=='boolean'||typeof v.chargesConfirmed!=='boolean')throw Error('Invalid invoice status.');o.draft=v.draft;o.chargesConfirmed=v.chargesConfirmed;
+ if(!Array.isArray(v.items)||v.items.length<1||v.items.length>30)throw Error('An invoice needs between 1 and 30 items.');
+ o.items=v.items.map((a,i)=>{if(!isObj(a)||!Array.isArray(a.contents)||a.contents.length>20)throw Error('Invalid package contents.');const quantity=num(a.quantity,'quantity',1000000);if(quantity<1)throw Error('Quantity must be at least 1.');return {description:str(a.description,'product description',300),contents:a.contents.map(x=>str(x,'package content',200)),quantity,unitPrice:num(a.unitPrice,'unit price',1e11,true)};});
+ o.discount=num(v.discount,'discount');o.shipping=num(v.shipping,'shipping');
+ if(typeof v.taxPercent!=='number'||!Number.isFinite(v.taxPercent)||v.taxPercent<0||v.taxPercent>100||Math.abs(v.taxPercent*100-Math.round(v.taxPercent*100))>1e-6)throw Error('Tax must be between 0 and 100 with at most two decimal places.');
+ o.taxPercent=v.taxPercent;o.notes=str(v.notes,'notes',2000);o.blocklist=BLOCKLIST;
+ totals(o);return o;
+}
+export function totals(v){
+ const amounts=v.items.map(x=>x.unitPrice===null?null:x.quantity*x.unitPrice);
+ if(amounts.some(x=>x!==null&&(!Number.isSafeInteger(x)||x>1e14)))throw Error('An item amount is too large.');
+ if(amounts.includes(null))return {amounts,subtotal:null,discount:v.discount,tax:null,total:null};
+ const subtotal=amounts.reduce((a,b)=>a+b,0);if(!Number.isSafeInteger(subtotal)||subtotal>1e14)throw Error('The invoice total is too large.');
+ if(v.discount>subtotal)throw Error('The discount cannot exceed the product subtotal.');
+ const taxable=subtotal-v.discount;const tax=Math.round(taxable*Math.round(v.taxPercent*100)/10000);const total=taxable+tax+v.shipping;
+ if(!Number.isSafeInteger(total)||total>1e14)throw Error('The invoice total is too large.');
+ return {amounts,subtotal,discount:v.discount,tax,total};
+}
+export const money=n=>n===null?'[PRICE REQUIRED]':'Rp'+new Intl.NumberFormat('id-ID',{maximumFractionDigits:0}).format(n);
+export function dateLabel(x){return new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(x+'T12:00:00Z'));}
+export function missingFields(v){const list=[];if(!v.seller.name)list.push('seller name');if(!v.buyer.name)list.push('buyer name');if(!v.number)list.push('invoice number');if(v.items.some(x=>!x.description))list.push('product description');if(v.items.some(x=>x.unitPrice===null))list.push('unit price');if(!v.payment.method)list.push('payment method');if(!v.due)list.push('payment terms');if(!v.chargesConfirmed)list.push('confirmation of tax and shipping');return list;}
+export function parseAI(text){const trimmed=text.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');let value;try{value=JSON.parse(trimmed);}catch{throw Error('The assistant returned an unreadable update. Your invoice is unchanged. Please try again.');}if(!isObj(value)||typeof value.reply!=='string'||value.reply.length>6000)throw Error('The assistant returned an invalid response. Your invoice is unchanged.');if(value.invoice===null)return {reply:value.reply,invoice:null};const invoice=validateInvoice(value.invoice);invoice.draft=true;return {reply:value.reply,invoice};}

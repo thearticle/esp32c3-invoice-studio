@@ -1,0 +1,56 @@
+import {totals,money,dateLabel,missingFields,BLOCKLIST} from './core.mjs';
+const W=1240,H=1754,M=70,LIME='#d7f477';
+export function invoiceCanvases(v){
+ const result=[];let c,ctx,y;const T=totals(v);const draft=v.draft||missingFields(v).length>0;
+ function page(){c=document.createElement('canvas');c.width=W;c.height=H;ctx=c.getContext('2d');ctx.fillStyle=LIME;ctx.fillRect(0,0,W,H);ctx.fillStyle='#080a05';result.push(c);y=80;if(result.length>1){text('INVOICE / CONTINUED',M,y,26);text(v.number||'[INVOICE NUMBER]',W-M,y,20,'right');y+=60;}}
+ function text(t,x,yy,size=19,align='left',bold=true){ctx.font=`${bold?'700':'400'} ${size}px Arial`;ctx.textAlign=align;ctx.fillStyle='#080a05';ctx.fillText(String(t),x,yy);}
+ function wrap(t,width,size=19){ctx.font=`700 ${size}px Arial`;const lines=[];for(const para of String(t).split('\n')){let line='';for(const word of para.split(/\s+/)){if(ctx.measureText((line?line+' ':'')+word).width>width&&line){lines.push(line);line='';}if(ctx.measureText(word).width>width){for(const char of word){if(ctx.measureText(line+char).width>width){lines.push(line);line='';}line+=char;}}else line+=(line?' ':'')+word;}lines.push(line);}return lines;}
+ function rule(yy){ctx.strokeStyle='#080a05';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(M,yy);ctx.lineTo(W-M,yy);ctx.stroke();}
+ function ensure(h){if(y+h>H-90)page();}
+ function lines(t,x,width,size=19,gap=27){for(const l of wrap(t,width,size)){ensure(gap);text(l,x,y,size);y+=gap;}}
+ function tableHeader(){rule(y);y+=27;text('PRODUCT / PACKAGE CONTENTS',M,y,17);text('QTY',800,y,17,'right');text('UNIT PRICE',970,y,17,'right');text('AMOUNT',W-M,y,17,'right');y+=17;rule(y);y+=35;}
+ page();const sellerLines=wrap(v.seller.name||'[SELLER NAME]',W-2*M,70);for(const l of sellerLines){text(l,M,y+48,70);y+=78;}
+ y+=5;text('ESP32-C3 ADBLOCK',M,y,23);y+=28;text(draft?'DRAFT':'INVOICE',M,y,17);y+=88;
+ const left=[dateLabel(v.date),v.buyer.name||'[BUYER NAME]',v.buyer.address||'[BUYER ADDRESS]',v.buyer.email].filter(Boolean);const middle=[v.number||'[INVOICE NUMBER]','IDR / Indonesian rupiah',v.due?'Due: '+v.due:'[PAYMENT TERMS]'];let base=y,ly=y,my=y;
+ for(const t of left)for(const l of wrap(t,370,18)){text(l,M,ly,18);ly+=25;}
+ for(const t of middle)for(const l of wrap(t,365,18)){text(l,485,my,18);my+=25;}
+ text('INVOICE',W-M,base+8,43,'right');y=Math.max(ly,my)+35;tableHeader();
+ for(let i=0;i<v.items.length;i++){
+  const item=v.items[i];const desc=[...wrap(item.description||'[PRODUCT DESCRIPTION]',600,20).map(t=>({t,inset:0})),...item.contents.flatMap((t,k)=>wrap(`${k+1}. ${t}`,570,18).map(t=>({t,inset:18})))];
+  if(y+Math.min(desc.length*27+24,120)>H-100){page();tableHeader();}
+  text(item.quantity,800,y,20,'right');text(money(item.unitPrice),970,y,19,'right');text(money(T.amounts[i]),W-M,y,19,'right');
+  for(const line of desc){if(y+28>H-90){page();tableHeader();}text(line.t,M+line.inset,y,line.inset?18:20);y+=27;}y+=18;
+ }
+ ensure(360);y=Math.max(y+75,result.length===1?850:y+75);
+ const pairs=[['PRODUCT SUBTOTAL',money(T.subtotal)],['DISCOUNT',money(v.discount)],[`TAX (${v.taxPercent}%)`,money(T.tax)],['SHIPPING',money(v.shipping)]];
+ for(const [label,val] of pairs){ensure(32);text(label,640,y,18);text(val,W-M,y,19,'right');y+=31;}
+ ensure(95);y+=8;ctx.beginPath();ctx.moveTo(640,y);ctx.lineTo(W-M,y);ctx.stroke();y+=36;text(v.chargesConfirmed?'TOTAL DUE':'PROVISIONAL TOTAL',640,y,20);text(money(T.total),W-M,y,23,'right');y+=31;
+ if(!v.chargesConfirmed){text('Tax and shipping not yet confirmed',640,y,15);y+=24;}
+ const payment=[v.payment.method||'[PAYMENT METHOD]',v.payment.provider||'[BANK OR PROVIDER]',v.payment.accountName||'[ACCOUNT HOLDER]',v.payment.accountNumber||'[ACCOUNT NUMBER]','Due: '+(v.due||'[PAYMENT TERMS]'),'Reference: '+(v.number||'[INVOICE NUMBER]')].join('\n');
+ const notes=v.notes||'Review all details before issuing. Complete placeholders and confirm any applicable charges.';const paymentLines=wrap(payment,480,18);const noteLines=wrap(notes,510,18);const needed=Math.max(paymentLines.length,noteLines.length)*25+320;
+ if(y+Math.min(needed,550)>H-90)page();else y=Math.max(y+75,H-needed-90);
+ rule(y);y+=55;text('PAYMENT',M,y,45);text('NOTES',640,y,19);y+=42;
+ for(let i=0;i<Math.max(paymentLines.length,noteLines.length);i++){if(y+28>H-90){page();text('PAYMENT / NOTES CONTINUED',M,y,22);y+=45;}if(paymentLines[i]!==undefined)text(paymentLines[i],M,y,18);if(noteLines[i]!==undefined)text(noteLines[i],640,y,18);y+=25;}
+ y+=35;
+ const footer=[v.seller.address||'[SELLER ADDRESS]',[v.seller.phone,v.seller.email].filter(Boolean).join(' | '),'Published blocklist: '+BLOCKLIST];
+ ensure(footer.reduce((sum,t)=>sum+wrap(t,W-2*M,16).length*23,0)+45);rule(y);y+=28;
+ for(const t of footer)lines(t,M,W-2*M,16,23);
+ result.forEach((canvas,i)=>{const q=canvas.getContext('2d');q.font='700 14px Arial';q.textAlign='right';q.fillText(`${i+1} / ${result.length}`,W-M,H-35);});return result;
+}
+export function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),15000);}
+export const basename=v=>(v.number||'ESP32-C3-invoice-draft').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,100);
+export async function exportPNG(v){const pages=invoiceCanvases(v);const scale=Math.min(1,24000/(pages.length*H));const canvas=document.createElement('canvas');canvas.width=Math.round(W*scale);canvas.height=Math.round(pages.length*H*scale);const ctx=canvas.getContext('2d');pages.forEach((p,i)=>ctx.drawImage(p,0,Math.round(i*H*scale),canvas.width,Math.round(H*scale)));const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));if(!blob)throw Error('Image export failed. Please try PDF or Print.');downloadBlob(blob,basename(v)+'.png');}
+export function exportPDF(v){
+ const pages=invoiceCanvases(v);const enc=new TextEncoder();const chunks=[];let offset=0;const offsets=[0];
+ const add=x=>{const data=typeof x==='string'?enc.encode(x):x;chunks.push(data);offset+=data.length;};
+ const obj=(id,body)=>{offsets[id]=offset;add(`${id} 0 obj\n`);add(body);add('\nendobj\n');};
+ add('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,`<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_,i)=>`${3+i*3} 0 R`).join(' ')}] >>`);
+ for(let i=0;i<pages.length;i++){
+  const pid=3+i*3;const jpeg=atob(pages[i].toDataURL('image/jpeg',0.97).split(',')[1]);const bytes=Uint8Array.from(jpeg,c=>c.charCodeAt(0));
+  obj(pid,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${pid+1} 0 R >> >> /Contents ${pid+2} 0 R >>`);
+  offsets[pid+1]=offset;add(`${pid+1} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`);add(bytes);add('\nendstream\nendobj\n');
+  const content='q\n595.28 0 0 841.89 0 0 cm\n/Im0 Do\nQ\n';obj(pid+2,`<< /Length ${enc.encode(content).length} >>\nstream\n${content}endstream`);
+ }
+ const xref=offset;add(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);for(let i=1;i<offsets.length;i++)add(`${String(offsets[i]).padStart(10,'0')} 00000 n \n`);add(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+ downloadBlob(new Blob(chunks,{type:'application/pdf'}),basename(v)+'.pdf');
+}

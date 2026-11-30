@@ -1,0 +1,40 @@
+# Invoice Studio
+
+A personal, buildless invoice workspace for GitHub Pages. Chat with Routr, edit the structured fields, save multiple invoices locally, reopen them, and download A4 PDF or PNG copies.
+
+## Use
+
+1. Open the website and choose **Routr settings**.
+2. Enter your own Routr key. The default model is `glm-5.3-flash`; the exact model ID can be changed.
+3. Choose **Remember key on this device** only on a trusted browser. Otherwise, the key stays in memory until the page closes or reloads.
+4. Describe the invoice in chat, or choose **Edit details**. Review the preview.
+5. Choose **Save invoice** to keep a named library entry. An invoice without a number appears as an unnumbered draft. Saving an opened invoice updates that entry. Use **Duplicate** to make a separate invoice.
+6. Download **PDF** or **PNG**, or print. The **Data** menu imports and exports editable JSON backups.
+
+The first invoice contains the supplied ESP32-C3 package, quantity 1, unit price Rp100.000, contact 0813 8583 1450, and the published blocklist link. Unknown seller, buyer, invoice number and payment details stay blank and display as placeholders. The supplied invoice date is 30 November 2026; new invoices use the browser's current local date.
+
+## Privacy and storage
+
+- GitHub Pages serves the public application files. There is no login or shared invoice database.
+- Invoices and chat history are saved only in the current browser profile, on this site's origin. They do not synchronize between devices. Clearing browser data removes them. Export JSON backups for important invoices.
+- The key is never embedded in the source, invoice backups, PDF or PNG exports. An optionally remembered key is stored in this browser's local storage; someone with access to this browser profile can access it.
+- Sending a chat transmits the current invoice and recent conversation to `https://api.routr.cloud/v1/chat/completions`, using your key and Routr credits.
+- Manual editing, saving, and exports work without an AI connection after the page has loaded. There is no service worker for guaranteed offline loading.
+
+## Calculation rules
+
+The app, rather than the language model, calculates totals. Quantities are positive integers; prices and adjustments are whole rupiah. Discount is a fixed IDR amount. Tax applies to the product subtotal after discount and rounds to the nearest rupiah; shipping is added afterwards and is not included in the taxable base. Confirm the correct rate and treatment for each invoice. No tax rate is assumed by the initial draft.
+
+Zero tax and shipping are provisional until explicitly confirmed. Missing prices leave totals unknown. Invalid numbers, impossible dates, excessive values and discounts exceeding the subtotal are rejected. All AI updates remain drafts. Removing the draft label requires seller name, buyer name, invoice number, product description, price, payment method, payment terms and confirmation of charges.
+
+## Exports
+
+PDF exports use A4 pages with embedded high resolution invoice images. Text in these PDFs is not selectable. PNG exports combine the invoice pages into one vertical image. Browser Print provides a separate HTML print layout with selectable text when saved as PDF. Long product lists are paginated by the direct PDF exporter.
+
+## Development and hosting
+
+Serve the directory with any static HTTP server. ES modules require HTTP rather than opening index.html directly from disk. No package installation or build is needed. Publish the repository's `main` branch root with GitHub Pages. `.nojekyll` is included.
+
+Files: `app.mjs` handles chat and saved drafts, `core.mjs` validates details and calculates totals, and `export.mjs` renders invoice exports. The only remote service receiving invoice data is Routr. Optional Google Fonts supply interface typography.
+
+Run the calculation checks with `node tests/core.test.mjs`.
