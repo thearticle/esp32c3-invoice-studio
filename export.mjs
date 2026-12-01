@@ -1,10 +1,11 @@
-import {totals,money,dateLabel,missingFields,SHORT_BLOCKLIST,INSTALLATION,STORE_NAME,STORE_TAGLINE,coordinateURL,WHATSAPP} from './core.mjs?v=20261201-7';
-const W=1240,H=1754,M=64,BG='#111c14',TEXT='#e0eddd',MUTED='#a4b59e',ACCENT='#bcff73',GRID='#344c32';
+import {totals,money,dateLabel,missingFields,SHORT_BLOCKLIST,INSTALLATION,STORE_NAME,STORE_TAGLINE,coordinateURL,WHATSAPP,rawAccount,formatAccount} from './core.mjs?v=20261201-8';
+const W=1240,H=1754,M=64,BG='#111c14',TEXT='#e0eddd',MUTED='#a4b59e',ACCENT='#bcff73',LINK='#76e9ff',GRID='#344c32';
 export function invoiceCanvases(v){
  const result=[];const T=totals(v);const draft=v.draft||missingFields(v).length>0;let c,ctx,y;
- function text(t,x,baseline,size=18,color=TEXT,bold=false,align='left'){
+ function text(t,x,baseline,size=18,color=TEXT,bold=false,align='left',copyText=null){
+  const isLink=[INSTALLATION,SHORT_BLOCKLIST,WHATSAPP].some(url=>String(t).includes(url))||(v.seller.email&&String(t).includes(v.seller.email))||(v.seller.coordinates&&coordinateURL(v.seller.coordinates)&&String(t).includes(v.seller.coordinates));if(isLink)color=LINK;
   ctx.font=`${bold?'700':'400'} ${size}px "Courier New",Courier,monospace`;ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(String(t),x,baseline);
-  const width=ctx.measureText(String(t)).width;(c.invoiceText??=[]).push({t:String(t),x:align==='right'?x-width:align==='center'?x-width/2:x,y:baseline,size});
+  const width=ctx.measureText(String(t)).width;const left=align==='right'?x-width:align==='center'?x-width/2:x;if(isLink){ctx.strokeStyle=LINK;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,baseline+4);ctx.lineTo(left+width,baseline+4);ctx.stroke();}(c.invoiceText??=[]).push({t:copyText??String(t),x:left,y:baseline,size});
  }
  function wrap(t,width,size=18){ctx.font=`400 ${size}px "Courier New",Courier,monospace`;const out=[];for(const paragraph of String(t).split('\n')){let line='';for(const word of paragraph.split(/\s+/)){if(line&&ctx.measureText(line+' '+word).width>width){out.push(line);line='';}if(ctx.measureText(word).width>width){for(const ch of word){if(ctx.measureText(line+ch).width>width){out.push(line);line='';}line+=ch;}}else line+=(line?' ':'')+word;}out.push(line);}return out;}
  function line(yy,color=GRID,x1=M,x2=W-M){ctx.strokeStyle=color;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x1,yy);ctx.lineTo(x2,yy);ctx.stroke();}
@@ -33,7 +34,7 @@ export function invoiceCanvases(v){
  y+=12;box(650,y,W-M-650,87,ACCENT,'#1b2c18');label(v.chargesConfirmed?'TOTAL DUE':'ESTIMATED TOTAL',666,y+24);text(T.total===null?'Not calculated':money(T.total),666,y+65,34,ACCENT,true);y+=113;y=Math.max(y,noteY+20,summaryTop+180);
  const accounts=[...(v.payment.accounts||[])];if(v.payment.provider||v.payment.accountNumber)accounts.unshift({provider:v.payment.provider,accountNumber:v.payment.accountNumber});
  ensure(270);line(y);y+=31;text('// PAYMENT OPTIONS',M,y,18,ACCENT,true);y+=30;label('ACCOUNT HOLDER',M,y);text(v.payment.accountName||'Not specified',M,y+29,23,TEXT,true);text('Transfer to ONE account below.',680,y+29,17,MUTED);y+=51;
- for(let start=0;start<accounts.length;start+=3){ensure(130);const group=accounts.slice(start,start+3),width=(W-2*M-24)/3;for(let j=0;j<group.length;j++){const a=group[j],x=M+j*(width+12);box(x,y,width,102);let bankY=y+25;for(const row of wrap(a.provider||'Bank not specified',width-28,16)){text(row,x+14,bankY,16,MUTED);bankY+=20;}text(a.accountNumber||'Not set',x+14,Math.max(bankY+21,y+76),29,ACCENT,true);}y+=116;}
+ for(let start=0;start<accounts.length;start+=3){ensure(130);const group=accounts.slice(start,start+3),width=(W-2*M-24)/3;for(let j=0;j<group.length;j++){const a=group[j],x=M+j*(width+12);box(x,y,width,102);let bankY=y+25;for(const row of wrap(a.provider||'Bank not specified',width-28,16)){text(row,x+14,bankY,16,MUTED);bankY+=20;}text(a.accountNumber?formatAccount(a.accountNumber):'Not set',x+14,Math.max(bankY+21,y+76),29,ACCENT,true,'left',a.accountNumber?rawAccount(a.accountNumber):null);}y+=116;}
  if(!accounts.length){block('Payment account not specified',M,W-2*M,18,MUTED);}
  ensure(100);label('PAYMENT PROOF',M,y+14);text('Send transfer proof to our WhatsApp:',M,y+44,18,TEXT);text(WHATSAPP,M,y+73,21,ACCENT,true);y+=103;
  const termLines=wrap(v.due||'Payment terms not specified',510,17),noteLines=wrap(v.notes,510,17);const resourceHeight=Math.max(termLines.length,noteLines.length)*24+60;ensure(resourceHeight+40);line(y);y+=31;text('// PAYMENT & DELIVERY TERMS',M,y,16,ACCENT,true);text('// NOTES & RESOURCES',650,y,16,ACCENT,true);y+=30;

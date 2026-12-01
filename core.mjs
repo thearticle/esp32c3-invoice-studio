@@ -60,7 +60,7 @@ export function totals(v){
  if(!Number.isSafeInteger(total)||total>1e14)throw Error('The invoice total is too large.');
  return {amounts,subtotal,discount:v.discount,tax,total};
 }
-export const money=n=>n===null?'[PRICE REQUIRED]':'Rp'+new Intl.NumberFormat('id-ID',{maximumFractionDigits:0}).format(n);
+export const money=n=>n===null?'[PRICE REQUIRED]':'Rp '+new Intl.NumberFormat('id-ID',{maximumFractionDigits:0}).format(n);
 export function dateLabel(x){return new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(x+'T12:00:00Z'));}
 export function missingFields(v){const list=[];if(!v.seller.name)list.push('seller name');if(!v.buyer.name)list.push('buyer name');if(!v.number)list.push('invoice number');if(v.items.some(x=>!x.description))list.push('product description');if(v.items.some(x=>x.unitPrice===null))list.push('unit price');if(!v.payment.method)list.push('payment method');if(!v.due)list.push('payment terms');if(!v.chargesConfirmed)list.push('confirmation of shipping');return list;}
 export function parseAI(text){const trimmed=text.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');let value;try{value=JSON.parse(trimmed);}catch{throw Error('The assistant returned an unreadable update. Your invoice is unchanged. Please try again.');}if(!isObj(value)||typeof value.reply!=='string'||value.reply.length>6000)throw Error('The assistant returned an invalid response. Your invoice is unchanged.');if(value.invoice===null)return {reply:value.reply,invoice:null};const invoice=validateInvoice(value.invoice);invoice.draft=true;invoice.taxPercent=0;return {reply:value.reply,invoice};}
@@ -72,3 +72,6 @@ export function coordinateURL(value){
  try{const url=new URL(text);if(url.protocol==='https:'&&['maps.app.goo.gl','www.google.com','maps.google.com','www.google.co.id','goo.gl'].includes(url.hostname))return url.href;}catch{}
  return null;
 }
+
+export const rawAccount=value=>String(value??'').replace(/\s+/g,'');
+export const formatAccount=value=>rawAccount(value).match(/.{1,4}/g)?.join(' ')||'';

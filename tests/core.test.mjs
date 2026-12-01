@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {initialInvoice,validateInvoice,totals,parseAI,missingFields,generateInvoiceNumber,upgradeDraft,PAYMENT_ACCOUNTS,DEFAULT_NOTES,PAYMENT_TERMS,SHORT_BLOCKLIST,INSTALLATION,coordinateURL} from '../core.mjs';
+import {initialInvoice,validateInvoice,totals,parseAI,missingFields,generateInvoiceNumber,upgradeDraft,PAYMENT_ACCOUNTS,DEFAULT_NOTES,PAYMENT_TERMS,SHORT_BLOCKLIST,INSTALLATION,coordinateURL,money,rawAccount,formatAccount} from '../core.mjs';
 const sample=validateInvoice(initialInvoice());assert.equal(totals(sample).total,100000);assert.equal(sample.seller.phone,'081385831450');assert.equal(sample.items[0].contents.length,6);
 const sale=structuredClone(sample);sale.items[0].quantity=2;sale.discount=10000;sale.taxPercent=11;sale.shipping=20000;assert.deepEqual(totals(sale),{amounts:[200000],subtotal:200000,discount:10000,tax:20900,total:230900});
 const rounded=structuredClone(sample);rounded.items[0].unitPrice=101;rounded.taxPercent=2.5;assert.equal(totals(rounded).tax,3);
@@ -45,3 +45,6 @@ const oldPhone=structuredClone(sample);delete oldPhone.buyer.phone;assert.equal(
 console.log('PASS: no tax on working drafts, buyer phone strings and legacy import compatibility.');
 
 assert.equal(parseAI(JSON.stringify({reply:'Updated',invoice:{...sample,draft:false,taxPercent:11}})).invoice.taxPercent,0);
+
+assert.equal(money(100000),'Rp 100.000');assert.equal(money(0),'Rp 0');assert.equal(formatAccount('007465668467'),'0074 6566 8467');assert.equal(formatAccount('90011236271'),'9001 1236 271');assert.equal(rawAccount('0074 6566 8467'),'007465668467');
+console.log('PASS: rupiah spacing, four-digit account grouping and unformatted copy values.');

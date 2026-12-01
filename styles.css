@@ -10,3 +10,7 @@
 .payment-reference>p{font-size:12px;line-height:1.7;color:var(--doc-muted);margin:9px 0 10px}.whatsapp-link{display:inline-block;border:1px solid var(--doc-accent);color:var(--doc-accent);padding:9px 12px;font-size:13px;font-weight:700;text-decoration:none}.whatsapp-link:hover{background:rgba(188,255,115,.08)}
 @media(max-width:760px){.invoice-table thead th,.invoice-table thead th:not(:first-child){font-size:10px;letter-spacing:0;padding:10px 5px}.whatsapp-link{font-size:12px}}
 @media print{.invoice-table thead th,.invoice-table thead th:not(:first-child){font-size:9pt}}
+
+a{color:#76e9ff}.invoice a,.invoice-footer a,.terms-resources a,.whatsapp-link{color:#76e9ff;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}.invoice a:hover{color:#c4f8ff}.whatsapp-link{border-color:#76e9ff}
+.account-digits{display:inline-flex;gap:.65ch;white-space:nowrap;user-select:all;letter-spacing:0}.account-digits>span{display:inline;user-select:inherit}.bank-number{letter-spacing:0}
+@media print{.invoice a,.invoice-footer a,.terms-resources a,.whatsapp-link{color:#005b70}.account-digits{gap:.5ch}}
