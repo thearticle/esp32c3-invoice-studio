@@ -35,7 +35,7 @@ PDF exports use A4 pages with embedded high resolution invoice images and a matc
 
 Serve the directory with any static HTTP server. ES modules require HTTP rather than opening index.html directly from disk. No package installation or build is needed. Publish the repository's `main` branch root with GitHub Pages. `.nojekyll` is included.
 
-Files: `app.mjs` handles chat and saved drafts, `core.mjs` validates details and calculates totals, and `export.mjs` renders invoice exports. The only remote service receiving invoice data is Routr. Optional Google Fonts supply interface typography.
+Files: `app.mjs` handles chat and saved drafts, `core.mjs` validates details and calculates totals, and `export.mjs` renders invoice exports. The only remote service receiving invoice data is Routr. Courier New is used throughout, with local monospace fallbacks; no remote fonts are loaded.
 
 Run the calculation checks with `node tests/core.test.mjs`.
 
@@ -48,3 +48,7 @@ Seller email: fauzan@afianto.dev, with a mail link in the preview and PDF export
 The invoice header shows only an enlarged invoice number. Bank account numbers are emphasized, and product/totals grids use translucent borders in the preview, PDF and PNG. Payment terms remain in the payment section.
 
 The footer contains only the address, coordinates/map pin, phone and email. Coordinates are editable and remain a placeholder until supplied; the app does not infer an exact location from a street address. Resource links stay in Notes.
+
+## Invoice information hierarchy
+
+The terminal design uses a dark green canvas, high contrast text and restrained lime accents. Billing, order, totals, payment and delivery terms have separate sections. The issue date and invoice number are explicit. Currency is labeled IDR in the order table and summary. Unconfirmed zero tax or shipping is shown as To confirm; the total is labeled Estimated total until charges are confirmed. The supplied shipment statement is labeled Payment & delivery terms, rather than Due. The payment section asks the buyer to choose one bank account and provides an explicit transfer reference. Optional coordinates are omitted when unknown. Issued invoices keep their saved data. PDF/PNG use the terminal style; browser Print provides a light layout.
