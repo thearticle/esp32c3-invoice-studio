@@ -1,5 +1,17 @@
 export const BLOCKLIST='https://thearticle.github.io/c3-adblock-blocklist/domains/';
-export const initialInvoice=()=>({seller:{name:'',address:'',email:'',phone:'0813 8583 1450'},buyer:{name:'',address:'',email:''},number:'',date:'2026-11-30',due:'',currency:'IDR',draft:true,items:[{description:'ESP32-C3 AdBlock package',contents:['ESP32c3 AdBlock Engine','Type C Cable','Heatsink & Thermal Pad'],quantity:1,unitPrice:100000}],discount:0,taxPercent:0,shipping:0,chargesConfirmed:false,payment:{method:'',provider:'',accountName:'',accountNumber:''},notes:'',blocklist:BLOCKLIST});
+export const SELLER={name:'Fauzan',address:'Gempol Asri X, 40215, Bandung',email:'',phone:'081385831450'};
+export const PAYMENT_ACCOUNTS=[{provider:'Jenius (SMBC Bank)',accountNumber:'90011236271'},{provider:'Blue (bca digital)',accountNumber:'007465668467'},{provider:'Jago',accountNumber:'109665415680'}];
+export function generateInvoiceNumber(date){const suffix=Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();return `INV-${date.replaceAll('-','')}-${suffix}`;}
+export const initialInvoice=(date='2026-11-30')=>({seller:{...SELLER},buyer:{name:'',address:'',email:''},number:generateInvoiceNumber(date),date,due:'',currency:'IDR',draft:true,items:[{description:'ESP32-C3 ADBLOCK',contents:['ESP32c3 AdBlock Engine','Type C Cable','Heatsink & Thermal Pad'],quantity:1,unitPrice:100000}],discount:0,taxPercent:0,shipping:0,chargesConfirmed:false,payment:{method:'Bank transfer',provider:'',accountName:'',accountNumber:'',accounts:structuredClone(PAYMENT_ACCOUNTS)},notes:'',blocklist:BLOCKLIST});
+// Upgrade earlier drafts without rewriting issued invoices or custom seller data.
+export function upgradeDraft(v){const next=structuredClone(v);if(!next.draft)return next;
+ for(const key of ['name','address','phone'])if(!next.seller[key]||(key==='phone'&&next.seller[key]==='0813 8583 1450'))next.seller[key]=SELLER[key];
+ if(!next.number)next.number=generateInvoiceNumber(next.date);
+ if(!next.payment.method)next.payment.method='Bank transfer';
+ if(!next.payment.accounts?.length&&!next.payment.provider&&!next.payment.accountNumber)next.payment.accounts=structuredClone(PAYMENT_ACCOUNTS);
+ for(const item of next.items)if(item.description==='ESP32-C3 AdBlock package')item.description='ESP32-C3 ADBLOCK';
+ return next;
+}
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 function str(v,name,max=1000){if(typeof v!=='string'||v.length>max)throw Error(`Invalid ${name}. Please use shorter plain text.`);return v.trim();}
 function num(v,name,max=1e11,nullable=false){if(nullable&&v===null)return null;if(typeof v!=='number'||!Number.isFinite(v)||v<0||v>max||!Number.isInteger(v))throw Error(`Invalid ${name}. Use a non-negative whole number.`);return v;}
@@ -9,6 +21,8 @@ export function validateInvoice(v){
  for(const k of ['name','address','email','phone'])o.seller[k]=str(v.seller[k],`seller ${k}`,k==='address'?600:200);
  for(const k of ['name','address','email'])o.buyer[k]=str(v.buyer[k],`buyer ${k}`,k==='address'?600:200);
  for(const k of ['method','provider','accountName','accountNumber'])o.payment[k]=str(v.payment[k],`payment ${k}`,200);
+ const accounts=v.payment.accounts??[];if(!Array.isArray(accounts)||accounts.length>10)throw Error('Use up to 10 payment accounts.');
+ o.payment.accounts=accounts.map(a=>{if(!isObj(a))throw Error('Invalid payment account.');return {provider:str(a.provider,'bank name',100),accountNumber:str(a.accountNumber,'bank account number',100)};});
  o.number=str(v.number,'invoice number',100);o.date=str(v.date,'date',10);
  if(!/^\d{4}-\d{2}-\d{2}$/.test(o.date)||!Number.isFinite(Date.parse(o.date+'T12:00:00Z'))||new Date(o.date+'T12:00:00Z').toISOString().slice(0,10)!==o.date)throw Error('Choose a valid invoice date.');
  o.due=str(v.due,'payment terms',300);if(v.currency!=='IDR')throw Error('This workspace currently calculates in IDR.');o.currency='IDR';
