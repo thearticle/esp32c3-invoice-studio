@@ -46,3 +46,5 @@ The title is Thearticle's Store, with the tagline Just a regular tukang ngoprek 
 Seller email: fauzan@afianto.dev, with a mail link in the preview and PDF exports.
 
 The invoice header shows only an enlarged invoice number. Bank account numbers are emphasized, and product/totals grids use translucent borders in the preview, PDF and PNG. Payment terms remain in the payment section.
+
+The footer contains only the address, coordinates/map pin, phone and email. Coordinates are editable and remain a placeholder until supplied; the app does not infer an exact location from a street address. Resource links stay in Notes.

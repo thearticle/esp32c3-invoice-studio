@@ -1,4 +1,4 @@
-import {totals,money,dateLabel,missingFields,SHORT_BLOCKLIST,INSTALLATION,STORE_NAME,STORE_TAGLINE} from './core.mjs?v=20261201-4';
+import {totals,money,dateLabel,missingFields,SHORT_BLOCKLIST,INSTALLATION,STORE_NAME,STORE_TAGLINE,coordinateURL} from './core.mjs?v=20261201-5';
 const W=1240,H=1754,M=70,LIME='#d7f477';
 export function invoiceCanvases(v){
  const result=[];let c,ctx,y,tableRowTop;const T=totals(v);const draft=v.draft||missingFields(v).length>0;
@@ -38,7 +38,7 @@ export function invoiceCanvases(v){
  for(let i=0;i<rowCount;i++){const isAccount=accounts.some(a=>a.accountNumber&&a.accountNumber===paymentLines[i]);const rowHeight=rowHeights[i];if(y+rowHeight>H-90){page();text('PAYMENT / NOTES CONTINUED',M,y,22);y+=45;}const baseline=y+(isAccount?10:0);if(paymentLines[i]!==undefined)text(paymentLines[i],M,baseline,isAccount?30:18);if(noteLines[i]!==undefined)text(noteLines[i],640,y,18);y+=rowHeight;}
 
  y+=35;
- const footer=['Seller: '+(v.seller.name||'[SELLER NAME]'),v.seller.address||'[SELLER ADDRESS]',[v.seller.phone,v.seller.email].filter(Boolean).join(' | '),'Published blocklist: '+SHORT_BLOCKLIST];
+ const footer=[v.seller.address||'[SELLER ADDRESS]','Coordinates: '+(v.seller.coordinates||'[COORDINATES]'),[v.seller.phone,v.seller.email].filter(Boolean).join(' | ')];
  ensure(footer.reduce((sum,t)=>sum+wrap(t,W-2*M,16).length*23,0)+45);rule(y);y+=28;
  for(const t of footer)lines(t,M,W-2*M,16,23);
  result.forEach((canvas,i)=>{const q=canvas.getContext('2d');q.font='700 14px Arial';q.textAlign='right';q.fillText(`${i+1} / ${result.length}`,W-M,H-35);});return result;
@@ -49,7 +49,7 @@ export async function exportPNG(v){const pages=invoiceCanvases(v);const scale=Ma
 export function exportPDF(v){
  const pages=invoiceCanvases(v);const enc=new TextEncoder();const chunks=[];let offset=0;const offsets=[0];
  const fontId=3+pages.length*3;let annotationId=fontId+1;
- const links=pages.map(page=>(page.invoiceText||[]).flatMap(text=>{const url=[INSTALLATION,SHORT_BLOCKLIST].find(url=>text.t.includes(url))||(v.seller.email&&text.t.includes(v.seller.email)?'mailto:'+encodeURIComponent(v.seller.email):null);return url?[{...text,url,id:annotationId++}]:[];}));
+ const links=pages.map(page=>(page.invoiceText||[]).flatMap(text=>{const url=[INSTALLATION,SHORT_BLOCKLIST].find(url=>text.t.includes(url))||(v.seller.email&&text.t.includes(v.seller.email)?'mailto:'+encodeURIComponent(v.seller.email):null)||(v.seller.coordinates&&text.t.includes(v.seller.coordinates)?coordinateURL(v.seller.coordinates):null);return url?[{...text,url,id:annotationId++}]:[];}));
  const add=x=>{const data=typeof x==='string'?enc.encode(x):x;chunks.push(data);offset+=data.length;};
  const obj=(id,body)=>{offsets[id]=offset;add(`${id} 0 obj\n`);add(body);add('\nendobj\n');};
  add('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,`<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_,i)=>`${3+i*3} 0 R`).join(' ')}] >>`);

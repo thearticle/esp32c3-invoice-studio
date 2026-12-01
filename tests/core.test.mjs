@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {initialInvoice,validateInvoice,totals,parseAI,missingFields,generateInvoiceNumber,upgradeDraft,PAYMENT_ACCOUNTS,DEFAULT_NOTES,PAYMENT_TERMS,SHORT_BLOCKLIST,INSTALLATION} from '../core.mjs';
+import {initialInvoice,validateInvoice,totals,parseAI,missingFields,generateInvoiceNumber,upgradeDraft,PAYMENT_ACCOUNTS,DEFAULT_NOTES,PAYMENT_TERMS,SHORT_BLOCKLIST,INSTALLATION,coordinateURL} from '../core.mjs';
 const sample=validateInvoice(initialInvoice());assert.equal(totals(sample).total,100000);assert.equal(sample.seller.phone,'081385831450');assert.equal(sample.items[0].contents.length,6);
 const sale=structuredClone(sample);sale.items[0].quantity=2;sale.discount=10000;sale.taxPercent=11;sale.shipping=20000;assert.deepEqual(totals(sale),{amounts:[200000],subtotal:200000,discount:10000,tax:20900,total:230900});
 const rounded=structuredClone(sample);rounded.items[0].unitPrice=101;rounded.taxPercent=2.5;assert.equal(totals(rounded).tax,3);
@@ -36,3 +36,5 @@ console.log('PASS: packing contents, buyer migration, no duplicate contents, sta
 const otherBuyer=structuredClone(earlier);otherBuyer.buyer.name='Another buyer';otherBuyer.buyer.address='';assert.equal(upgradeDraft(otherBuyer).buyer.address,'');
 
 assert.equal(sample.seller.email,'fauzan@afianto.dev');const emailUpgrade=structuredClone(sample);emailUpgrade.seller.email='';assert.equal(upgradeDraft(emailUpgrade).seller.email,'fauzan@afianto.dev');
+
+assert.equal(sample.seller.coordinates,'');assert.ok(coordinateURL('-6.9, 107.6').startsWith('https://www.google.com/maps/'));assert.equal(coordinateURL('91, 107'),null);assert.equal(coordinateURL('javascript:alert(1)'),null);assert.equal(coordinateURL('https://evil.example/maps'),null);
