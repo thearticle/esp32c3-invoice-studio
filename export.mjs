@@ -1,4 +1,4 @@
-import {totals,money,dateLabel,missingFields,SHORT_BLOCKLIST,INSTALLATION,STORE_NAME,STORE_TAGLINE,coordinateURL} from './core.mjs?v=20261201-6';
+import {totals,money,dateLabel,missingFields,SHORT_BLOCKLIST,INSTALLATION,STORE_NAME,STORE_TAGLINE,coordinateURL,WHATSAPP} from './core.mjs?v=20261201-7';
 const W=1240,H=1754,M=64,BG='#111c14',TEXT='#e0eddd',MUTED='#a4b59e',ACCENT='#bcff73',GRID='#344c32';
 export function invoiceCanvases(v){
  const result=[];const T=totals(v);const draft=v.draft||missingFields(v).length>0;let c,ctx,y;
@@ -13,11 +13,12 @@ export function invoiceCanvases(v){
  function ensure(height){if(y+height>H-100)page();}
  function block(value,x,width,size=18,color=TEXT,gap=26){for(const row of wrap(value,width,size)){ensure(gap);text(row,x,y,size,color);y+=gap;}}
  function label(value,x,baseline){text(value,x,baseline,15,MUTED,true);}
- function tableHeader(){ensure(75);const top=y;box(M,top,W-2*M,52);for(const x of [710,785,980]){line(top,GRID,x,x);ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,top+52);ctx.stroke();}text('DESCRIPTION',M+16,top+31,16,MUTED,true);text('QTY',770,top+31,16,MUTED,true,'right');text('UNIT PRICE / IDR',965,top+31,15,MUTED,true,'right');text('AMOUNT / IDR',W-M-16,top+31,15,MUTED,true,'right');y+=52;}
+ function tableHeader(){ensure(85);const top=y;box(M,top,W-2*M,68);for(const x of [710,785,980]){ctx.strokeStyle=GRID;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,top+68);ctx.stroke();}text('DESCRIPTION',(M+710)/2,top+40,19,TEXT,true,'center');text('QTY',747.5,top+40,19,TEXT,true,'center');text('UNIT PRICE',882.5,top+28,18,TEXT,true,'center');text('(IDR)',882.5,top+52,15,MUTED,false,'center');text('AMOUNT',(980+W-M)/2,top+28,18,TEXT,true,'center');text('(IDR)',(980+W-M)/2,top+52,15,MUTED,false,'center');y+=68;}
+
  const val=n=>n===null?'Not set':money(n);page();text('// SALES INVOICE',M,68,18,ACCENT,true);text(STORE_NAME,M,128,54,ACCENT,true);text(STORE_TAGLINE,M,164,20,MUTED);text('Issued by '+(v.seller.name||'Seller not specified'),M,198,17,MUTED);box(W-M-124,170,124,33,ACCENT);text(draft?'DRAFT':'ISSUED',W-M-62,193,18,ACCENT,true,'center');line(222,ACCENT);
  label('INVOICE NUMBER',M,255);for(const row of wrap(v.number||'Invoice number required',740,27)){text(row,M,291+(y-65),27,ACCENT,true);y+=34;}
  label('ISSUE DATE',W-340,255);text(dateLabel(v.date),W-340,290,19,TEXT,true);y=Math.max(350,y+265);label('BILL TO',M,y);y+=34;text(v.buyer.name||'Buyer not specified',M,y,25,TEXT,true);y+=29;
- if(v.buyer.address)block(v.buyer.address,M,W-2*M,19,MUTED,25);if(v.buyer.email)block(v.buyer.email,M,W-2*M,18,MUTED,25);
+ if(v.buyer.address)block(v.buyer.address,M,W-2*M,19,MUTED,25);if(v.buyer.phone)block('TEL '+v.buyer.phone,M,W-2*M,19,MUTED,25);if(v.buyer.email)block(v.buyer.email,M,W-2*M,18,MUTED,25);
  y+=18;text('// ORDER DETAILS',M,y,18,ACCENT,true);y+=20;tableHeader();
  for(let i=0;i<v.items.length;i++){
   const item=v.items[i];const rows=[...wrap(item.description||'Product not specified',610,21).map(t=>({t,size:21,color:ACCENT,bold:true})),...(item.contents.length?[{t:'Package includes',size:15,color:MUTED}]:[]),...item.contents.flatMap(t=>wrap('+ '+t,610,18).map(t=>({t,size:18,color:MUTED})))];
@@ -26,15 +27,15 @@ export function invoiceCanvases(v){
   for(const row of rows){if(y+27>H-100){box(M,top,W-2*M,y-top);page();tableHeader();top=y;y+=32;}text(row.t,M+16,y,row.size,row.color,!!row.bold);y+=25;}
   y+=5;box(M,top,W-2*M,y-top);for(const x of [710,785,980]){ctx.strokeStyle=GRID;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,y);ctx.stroke();}
  }
- y+=26;const breakdown=[['Subtotal',val(T.subtotal)],...(v.discount?[['Discount','-'+money(v.discount)]]:[]),[v.chargesConfirmed||v.taxPercent?`Tax (${v.taxPercent}%)`:'Tax',!v.chargesConfirmed&&T.tax===0?'To confirm':val(T.tax)],['Shipping',!v.chargesConfirmed&&v.shipping===0?'To confirm':money(v.shipping)]];
- ensure(breakdown.length*34+120);const summaryTop=y;label('AMOUNTS IN INDONESIAN RUPIAH',M,y+18);let noteY=y+48;for(const row of wrap(v.chargesConfirmed?'Tax and shipping amounts confirmed.':'Tax and shipping are awaiting confirmation.',480,17)){text(row,M,noteY,17,MUTED);noteY+=24;}
+ y+=26;const breakdown=[['Subtotal',val(T.subtotal)],...(v.discount?[['Discount','-'+money(v.discount)]]:[]),['Shipping',!v.chargesConfirmed&&v.shipping===0?'To confirm':money(v.shipping)]];
+ ensure(breakdown.length*34+120);const summaryTop=y;label('AMOUNTS IN INDONESIAN RUPIAH',M,y+18);let noteY=y+48;for(const row of wrap(v.chargesConfirmed?'Shipping amount confirmed.':'Shipping is awaiting confirmation.',480,17)){text(row,M,noteY,17,MUTED);noteY+=24;}
  for(const [name,value] of breakdown){box(650,y,W-M-650,34);text(name,665,y+23,18,MUTED);text(value,W-M-15,y+23,18,TEXT,true,'right');y+=34;}
  y+=12;box(650,y,W-M-650,87,ACCENT,'#1b2c18');label(v.chargesConfirmed?'TOTAL DUE':'ESTIMATED TOTAL',666,y+24);text(T.total===null?'Not calculated':money(T.total),666,y+65,34,ACCENT,true);y+=113;y=Math.max(y,noteY+20,summaryTop+180);
  const accounts=[...(v.payment.accounts||[])];if(v.payment.provider||v.payment.accountNumber)accounts.unshift({provider:v.payment.provider,accountNumber:v.payment.accountNumber});
  ensure(270);line(y);y+=31;text('// PAYMENT OPTIONS',M,y,18,ACCENT,true);y+=30;label('ACCOUNT HOLDER',M,y);text(v.payment.accountName||'Not specified',M,y+29,23,TEXT,true);text('Transfer to ONE account below.',680,y+29,17,MUTED);y+=51;
  for(let start=0;start<accounts.length;start+=3){ensure(130);const group=accounts.slice(start,start+3),width=(W-2*M-24)/3;for(let j=0;j<group.length;j++){const a=group[j],x=M+j*(width+12);box(x,y,width,102);let bankY=y+25;for(const row of wrap(a.provider||'Bank not specified',width-28,16)){text(row,x+14,bankY,16,MUTED);bankY+=20;}text(a.accountNumber||'Not set',x+14,Math.max(bankY+21,y+76),29,ACCENT,true);}y+=116;}
  if(!accounts.length){block('Payment account not specified',M,W-2*M,18,MUTED);}
- ensure(70);label('TRANSFER REFERENCE',M,y+14);text(v.number||'Invoice number required',M,y+44,20,TEXT,true);y+=72;
+ ensure(100);label('PAYMENT PROOF',M,y+14);text('Send transfer proof to our WhatsApp:',M,y+44,18,TEXT);text(WHATSAPP,M,y+73,21,ACCENT,true);y+=103;
  const termLines=wrap(v.due||'Payment terms not specified',510,17),noteLines=wrap(v.notes,510,17);const resourceHeight=Math.max(termLines.length,noteLines.length)*24+60;ensure(resourceHeight+40);line(y);y+=31;text('// PAYMENT & DELIVERY TERMS',M,y,16,ACCENT,true);text('// NOTES & RESOURCES',650,y,16,ACCENT,true);y+=30;
  for(let i=0;i<Math.max(termLines.length,noteLines.length);i++){ensure(26);if(termLines[i]!==undefined)text(termLines[i],M,y,17,MUTED);if(noteLines[i]!==undefined)text(noteLines[i],650,y,17,MUTED);y+=24;}y+=28;
  const footer=[v.seller.address,...(v.seller.coordinates?['Coordinates: '+v.seller.coordinates]:[]),[v.seller.phone,v.seller.email].filter(Boolean).join(' | ')].filter(Boolean);const footerRows=footer.flatMap(t=>wrap(t,W-2*M,17));ensure(footerRows.length*25+40);y=Math.max(y,H-155-footerRows.length*25);line(y);y+=33;for(const row of footerRows){text(row,M,y,17,MUTED);y+=25;}
@@ -46,7 +47,7 @@ export async function exportPNG(v){const pages=invoiceCanvases(v);const scale=Ma
 export function exportPDF(v){
  const pages=invoiceCanvases(v);const enc=new TextEncoder();const chunks=[];let offset=0;const offsets=[0];
  const fontId=3+pages.length*3;let annotationId=fontId+1;
- const links=pages.map(page=>(page.invoiceText||[]).flatMap(text=>{const url=[INSTALLATION,SHORT_BLOCKLIST].find(url=>text.t.includes(url))||(v.seller.email&&text.t.includes(v.seller.email)?'mailto:'+encodeURIComponent(v.seller.email):null)||(v.seller.coordinates&&text.t.includes(v.seller.coordinates)?coordinateURL(v.seller.coordinates):null);return url?[{...text,url,id:annotationId++}]:[];}));
+ const links=pages.map(page=>(page.invoiceText||[]).flatMap(text=>{const url=[INSTALLATION,SHORT_BLOCKLIST,WHATSAPP].find(url=>text.t.includes(url))||(v.seller.email&&text.t.includes(v.seller.email)?'mailto:'+encodeURIComponent(v.seller.email):null)||(v.seller.coordinates&&text.t.includes(v.seller.coordinates)?coordinateURL(v.seller.coordinates):null);return url?[{...text,url,id:annotationId++}]:[];}));
  const add=x=>{const data=typeof x==='string'?enc.encode(x):x;chunks.push(data);offset+=data.length;};
  const obj=(id,body)=>{offsets[id]=offset;add(`${id} 0 obj\n`);add(body);add('\nendobj\n');};
  add('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,`<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_,i)=>`${3+i*3} 0 R`).join(' ')}] >>`);

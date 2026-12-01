@@ -23,9 +23,9 @@ The first invoice contains the supplied ESP32-C3 package, quantity 1, unit price
 
 ## Calculation rules
 
-The app, rather than the language model, calculates totals. Quantities are positive integers; prices and adjustments are whole rupiah. Discount is a fixed IDR amount. Tax applies to the product subtotal after discount and rounds to the nearest rupiah; shipping is added afterwards and is not included in the taxable base. Confirm the correct rate and treatment for each invoice. No tax rate is assumed by the initial draft.
+The app calculates totals deterministically: quantity times unit price, minus a fixed IDR discount, plus shipping. Quantities and prices use whole numbers. Tax is removed from new and working drafts and AI updates; the legacy tax field is retained only for backward compatibility with archived issued records. Shipping remains provisional until confirmed. Missing prices leave totals unknown, and invalid amounts or excessive discounts are rejected.
 
-Zero tax and shipping are provisional until explicitly confirmed. Missing prices leave totals unknown. Invalid numbers, impossible dates, excessive values and discounts exceeding the subtotal are rejected. All AI updates remain drafts. Removing the draft label requires seller name, buyer name, invoice number, product description, price, payment method, payment terms and confirmation of charges.
+Buyer phone numbers are optional strings, preserving leading zeros. Add them in Edit details or through chat; the app never guesses a buyer phone number. The payment section directs the buyer to send transfer evidence to https://wa.me/6281385831450. This link opens WhatsApp; no message or payment proof is sent automatically.
 
 ## Exports
 
@@ -52,3 +52,5 @@ The footer contains only the address, coordinates/map pin, phone and email. Coor
 ## Invoice information hierarchy
 
 The terminal design uses a dark green canvas, high contrast text and restrained lime accents. Billing, order, totals, payment and delivery terms have separate sections. The issue date and invoice number are explicit. Currency is labeled IDR in the order table and summary. Unconfirmed zero tax or shipping is shown as To confirm; the total is labeled Estimated total until charges are confirmed. The supplied shipment statement is labeled Payment & delivery terms, rather than Due. The payment section asks the buyer to choose one bank account and provides an explicit transfer reference. Optional coordinates are omitted when unknown. Issued invoices keep their saved data. PDF/PNG use the terminal style; browser Print provides a light layout.
+
+Table column headings are larger, high contrast and centered in both the page and exports. The invoice number remains in its own prominent header.

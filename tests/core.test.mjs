@@ -8,7 +8,7 @@ for(const [path,value] of [['quantity',-1],['quantity',1.5],['unitPrice','100000
 for(const date of ['2026-02-30','2026-13-01','not a date']){assert.throws(()=>validateInvoice({...sample,date}));}
 assert.throws(()=>validateInvoice({...sample,discount:100001}));assert.throws(()=>validateInvoice({...sample,taxPercent:10.123}));
 assert.throws(()=>parseAI('<p>invalid</p>'));assert.equal(parseAI(JSON.stringify({reply:'Question',invoice:null})).invoice,null);assert.equal(parseAI('```json\n'+JSON.stringify({reply:'Updated',invoice:{...sample,draft:false}})+'\n```').invoice.draft,true);
-assert.ok(missingFields(sample).includes('confirmation of tax and shipping'));assert.ok(!missingFields(sample).includes('buyer name'));
+assert.ok(missingFields(sample).includes('confirmation of shipping'));assert.ok(!missingFields(sample).includes('buyer name'));
 console.log('PASS: initial details, totals, tax rounding, missing prices, numeric/date validation, model output parsing, draft enforcement.');
 
 
@@ -38,3 +38,10 @@ const otherBuyer=structuredClone(earlier);otherBuyer.buyer.name='Another buyer';
 assert.equal(sample.seller.email,'fauzan@afianto.dev');const emailUpgrade=structuredClone(sample);emailUpgrade.seller.email='';assert.equal(upgradeDraft(emailUpgrade).seller.email,'fauzan@afianto.dev');
 
 assert.equal(sample.seller.coordinates,'');assert.ok(coordinateURL('-6.9, 107.6').startsWith('https://www.google.com/maps/'));assert.equal(coordinateURL('91, 107'),null);assert.equal(coordinateURL('javascript:alert(1)'),null);assert.equal(coordinateURL('https://evil.example/maps'),null);
+
+assert.equal(validateInvoice({...sample,taxPercent:11}).taxPercent,0);
+const phone=structuredClone(sample);phone.buyer.phone='081234567890';assert.equal(validateInvoice(phone).buyer.phone,'081234567890');
+const oldPhone=structuredClone(sample);delete oldPhone.buyer.phone;assert.equal(validateInvoice(oldPhone).buyer.phone,'');
+console.log('PASS: no tax on working drafts, buyer phone strings and legacy import compatibility.');
+
+assert.equal(parseAI(JSON.stringify({reply:'Updated',invoice:{...sample,draft:false,taxPercent:11}})).invoice.taxPercent,0);
