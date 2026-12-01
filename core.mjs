@@ -1,3 +1,4 @@
+import {validateShippingDetails,shippingQuoteIsCurrent} from './shipping-core.mjs?v=20261201-9';
 export const WHATSAPP='https://wa.me/6281385831450';
 export const BLOCKLIST='https://thearticle.github.io/c3-adblock-blocklist/domains/';
 export const SHORT_BLOCKLIST='https://thearticle.github.io/adblock/';
@@ -11,7 +12,7 @@ export const PACKING=['Packing Cardboard','Bubble Wrap','Plastic Packing'];
 export const SELLER={name:'Fauzan',address:'Gempol Asri X, 40215, Bandung',email:'fauzan@afianto.dev',phone:'081385831450',coordinates:''};
 export const PAYMENT_ACCOUNTS=[{provider:'Jenius (SMBC Bank)',accountNumber:'90011236271'},{provider:'Blue (bca digital)',accountNumber:'007465668467'},{provider:'Jago',accountNumber:'109665415680'}];
 export function generateInvoiceNumber(date){const suffix=Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();return `INV-${date.replaceAll('-','')}-${suffix}`;}
-export const initialInvoice=(date='2026-11-30',includeBuyer=true)=>({detailsVersion:1,seller:{...SELLER},buyer:includeBuyer?{...BUYER}:{name:'',address:'',email:'',phone:''},number:generateInvoiceNumber(date),date,due:PAYMENT_TERMS,currency:'IDR',draft:true,items:[{description:'ESP32-C3 ADBLOCK',contents:['ESP32c3 AdBlock Engine','Type C Cable','Heatsink & Thermal Pad',...PACKING],quantity:1,unitPrice:100000}],discount:0,taxPercent:0,shipping:0,chargesConfirmed:false,payment:{method:'Bank transfer',provider:'',accountName:'Fauzan Afianto',accountNumber:'',accounts:structuredClone(PAYMENT_ACCOUNTS)},notes:DEFAULT_NOTES,blocklist:BLOCKLIST});
+export const initialInvoice=(date='2026-11-30',includeBuyer=true)=>({detailsVersion:1,layout:{onePage:false,scale:1},shippingDetails:null,seller:{...SELLER},buyer:includeBuyer?{...BUYER}:{name:'',address:'',email:'',phone:''},number:generateInvoiceNumber(date),date,due:PAYMENT_TERMS,currency:'IDR',draft:true,items:[{description:'ESP32-C3 ADBLOCK',contents:['ESP32c3 AdBlock Engine','Type C Cable','Heatsink & Thermal Pad',...PACKING],quantity:1,unitPrice:100000}],discount:0,taxPercent:0,shipping:0,chargesConfirmed:false,payment:{method:'Bank transfer',provider:'',accountName:'Fauzan Afianto',accountNumber:'',accounts:structuredClone(PAYMENT_ACCOUNTS)},notes:DEFAULT_NOTES,blocklist:BLOCKLIST});
 // Upgrade earlier drafts without rewriting issued invoices or custom seller data.
 export function upgradeDraft(v){const next=structuredClone(v);if(!next.draft)return next;next.taxPercent=0;
  for(const key of ['name','address','phone'])if(!next.seller[key]||(key==='phone'&&next.seller[key]==='0813 8583 1450'))next.seller[key]=SELLER[key];
@@ -48,7 +49,8 @@ export function validateInvoice(v){
  o.discount=num(v.discount,'discount');o.shipping=num(v.shipping,'shipping');
  if(typeof v.taxPercent!=='number'||!Number.isFinite(v.taxPercent)||v.taxPercent<0||v.taxPercent>100||Math.abs(v.taxPercent*100-Math.round(v.taxPercent*100))>1e-6)throw Error('Tax must be between 0 and 100 with at most two decimal places.');
  o.taxPercent=v.draft?0:v.taxPercent;o.notes=str(v.notes,'notes',2000);o.blocklist=BLOCKLIST;
- totals(o);return o;
+ o.shippingDetails=validateShippingDetails(v.shippingDetails);if(o.shippingDetails){const current=shippingQuoteIsCurrent(o,o.shippingDetails);if(!current||o.shipping!==o.shippingDetails.cost){o.shippingDetails=null;if(!current)o.chargesConfirmed=false;}}
+ const layout=v.layout??{onePage:false,scale:1};if(typeof layout.onePage!=='boolean'||typeof layout.scale!=='number'||!Number.isFinite(layout.scale)||layout.scale<0.7||layout.scale>1.2)throw Error('Invalid page layout settings.');o.layout={onePage:layout.onePage,scale:layout.scale};totals(o);return o;
 }
 export function totals(v){
  const amounts=v.items.map(x=>x.unitPrice===null?null:x.quantity*x.unitPrice);

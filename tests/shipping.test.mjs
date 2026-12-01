@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {initialInvoice,validateInvoice} from '../core.mjs';
+import {shippingSignature,shippingQuoteIsCurrent} from '../shipping-core.mjs';
+const invoice=initialInvoice();const quote={origin:{id:4876,label:'Gempolsari'},destination:{id:73510,label:'Pondok Aren'},weight:1000,courier:'JNE',service:'REG',cost:14000,etd:'1 day',quotedAt:new Date().toISOString(),sellerAddress:invoice.seller.address,buyerAddress:invoice.buyer.address,itemSignature:shippingSignature(invoice)};
+invoice.shipping=14000;invoice.shippingDetails=quote;invoice.chargesConfirmed=true;
+assert.ok(validateInvoice(invoice).shippingDetails);assert.ok(shippingQuoteIsCurrent(invoice,quote));
+const changed=structuredClone(invoice);changed.buyer.address='Another address';assert.equal(validateInvoice(changed).shippingDetails,null);assert.equal(validateInvoice(changed).chargesConfirmed,false);
+const weightChanged=structuredClone(invoice);weightChanged.items[0].quantity=2;assert.equal(validateInvoice(weightChanged).shippingDetails,null);
+assert.throws(()=>validateInvoice({...invoice,shippingDetails:{...quote,weight:0}}));assert.throws(()=>validateInvoice({...invoice,layout:{onePage:true,scale:4}}));
+assert.deepEqual(validateInvoice({...invoice,layout:{onePage:true,scale:0.85}}).layout,{onePage:true,scale:0.85});
+console.log('PASS: shipping quote persistence, stale-address/quantity invalidation, weight validation and saved one-page settings');

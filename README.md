@@ -56,3 +56,13 @@ The terminal design uses a dark green canvas, high contrast text and restrained 
 Table column headings are larger, high contrast and centered in both the page and exports. The invoice number remains in its own prominent header.
 
 Amounts use Rp followed by one space, for example Rp 100.000. Bank account displays group digits in fours, preserving leading zeros. Copy buttons and selecting/copying a bank number return unspaced digits. The PDF text layer also stores raw account numbers, while PDF/PNG show the grouped format. Links are highlighted in cyan, with underlines; browser Print uses darker cyan for paper contrast.
+
+## Shipping rate checker
+
+Choose Check shipping. The protected API is hosted separately at https://thearticle-shipping-api.lyn-scott-6337.chatgpt.site because RajaOngkir does not provide browser CORS access. Its RajaOngkir key is a server secret; it is never in this repository or invoice backups. Shipping connection stores a separate personal access code in memory, optionally in local browser storage. The Copy access code button can transfer that code to another trusted browser. No origin, destination or parcel weight is guessed: search and select locations, enter the total packed weight in grams, compare returned services, and choose Use this rate. Selecting confirms the shipping amount in the draft; it does not book a shipment. Quotes expire after 30 minutes for applying, and changed routes or item quantities invalidate saved quote details. The provider receives location queries, destination IDs, weight and courier codes, not buyer phone or email. Selected courier, service, weight and quote time are saved with the invoice.
+
+## Page fit and validation
+
+Fit to 1 page scales the complete PDF/PNG to one A4 sheet with all content retained. Information size adjusts fonts from 70% to 120%; a saved invoice retains its settings. Very long invoices can become small when fit to one page; turn fitting off for normal multi-page exports. The preview shows a fitted A4 frame. Print opens the generated single-page PDF when fitting is enabled. In normal mode, browser Print uses the light layout.
+
+Check missing details runs locally against the current fields. It works without Routr and does not depend on model JSON. Equivalent missing-fields questions in chat are answered locally too. New invoice is beside Save invoice in the top toolbar.
