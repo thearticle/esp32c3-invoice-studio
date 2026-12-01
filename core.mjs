@@ -1,13 +1,20 @@
 export const BLOCKLIST='https://thearticle.github.io/c3-adblock-blocklist/domains/';
+export const SHORT_BLOCKLIST='https://thearticle.github.io/adblock/';
+export const INSTALLATION='https://thearticle.github.io/adblock/setup/';
+export const PAYMENT_TERMS='Product will be shipped after payment is received.';
+export const DEFAULT_NOTES=`Blocklist Page: ${SHORT_BLOCKLIST}\nInstalasi: ${INSTALLATION}`;
 export const SELLER={name:'Fauzan',address:'Gempol Asri X, 40215, Bandung',email:'',phone:'081385831450'};
 export const PAYMENT_ACCOUNTS=[{provider:'Jenius (SMBC Bank)',accountNumber:'90011236271'},{provider:'Blue (bca digital)',accountNumber:'007465668467'},{provider:'Jago',accountNumber:'109665415680'}];
 export function generateInvoiceNumber(date){const suffix=Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();return `INV-${date.replaceAll('-','')}-${suffix}`;}
-export const initialInvoice=(date='2026-11-30')=>({seller:{...SELLER},buyer:{name:'',address:'',email:''},number:generateInvoiceNumber(date),date,due:'',currency:'IDR',draft:true,items:[{description:'ESP32-C3 ADBLOCK',contents:['ESP32c3 AdBlock Engine','Type C Cable','Heatsink & Thermal Pad'],quantity:1,unitPrice:100000}],discount:0,taxPercent:0,shipping:0,chargesConfirmed:false,payment:{method:'Bank transfer',provider:'',accountName:'',accountNumber:'',accounts:structuredClone(PAYMENT_ACCOUNTS)},notes:'',blocklist:BLOCKLIST});
+export const initialInvoice=(date='2026-11-30')=>({seller:{...SELLER},buyer:{name:'',address:'',email:''},number:generateInvoiceNumber(date),date,due:PAYMENT_TERMS,currency:'IDR',draft:true,items:[{description:'ESP32-C3 ADBLOCK',contents:['ESP32c3 AdBlock Engine','Type C Cable','Heatsink & Thermal Pad'],quantity:1,unitPrice:100000}],discount:0,taxPercent:0,shipping:0,chargesConfirmed:false,payment:{method:'Bank transfer',provider:'',accountName:'Fauzan Afianto',accountNumber:'',accounts:structuredClone(PAYMENT_ACCOUNTS)},notes:DEFAULT_NOTES,blocklist:BLOCKLIST});
 // Upgrade earlier drafts without rewriting issued invoices or custom seller data.
 export function upgradeDraft(v){const next=structuredClone(v);if(!next.draft)return next;
  for(const key of ['name','address','phone'])if(!next.seller[key]||(key==='phone'&&next.seller[key]==='0813 8583 1450'))next.seller[key]=SELLER[key];
  if(!next.number)next.number=generateInvoiceNumber(next.date);
  if(!next.payment.method)next.payment.method='Bank transfer';
+ if(!next.payment.accountName)next.payment.accountName='Fauzan Afianto';
+ if(!next.due)next.due=PAYMENT_TERMS;
+ if(!next.notes)next.notes=DEFAULT_NOTES;
  if(!next.payment.accounts?.length&&!next.payment.provider&&!next.payment.accountNumber)next.payment.accounts=structuredClone(PAYMENT_ACCOUNTS);
  for(const item of next.items)if(item.description==='ESP32-C3 AdBlock package')item.description='ESP32-C3 ADBLOCK';
  return next;

@@ -1,4 +1,4 @@
-import {totals,money,dateLabel,missingFields,BLOCKLIST} from './core.mjs';
+import {totals,money,dateLabel,missingFields,SHORT_BLOCKLIST,INSTALLATION} from './core.mjs';
 const W=1240,H=1754,M=70,LIME='#d7f477';
 export function invoiceCanvases(v){
  const result=[];let c,ctx,y;const T=totals(v);const draft=v.draft||missingFields(v).length>0;
@@ -21,7 +21,7 @@ export function invoiceCanvases(v){
   text(item.quantity,800,y,20,'right');text(money(item.unitPrice),970,y,19,'right');text(money(T.amounts[i]),W-M,y,19,'right');
   for(const line of desc){if(y+28>H-90){page();tableHeader();}text(line.t,M+line.inset,y,line.inset?18:20);y+=27;}y+=18;
  }
- ensure(360);y=Math.max(y+75,result.length===1?850:y+75);
+ ensure(360);y=Math.max(y+75,result.length===1?780:y+75);
  const pairs=[['PRODUCT SUBTOTAL',money(T.subtotal)],['DISCOUNT',money(v.discount)],[`TAX (${v.taxPercent}%)`,money(T.tax)],['SHIPPING',money(v.shipping)]];
  for(const [label,val] of pairs){ensure(32);text(label,640,y,18);text(val,W-M,y,19,'right');y+=31;}
  ensure(95);y+=8;ctx.beginPath();ctx.moveTo(640,y);ctx.lineTo(W-M,y);ctx.stroke();y+=36;text(v.chargesConfirmed?'TOTAL DUE':'PROVISIONAL TOTAL',640,y,20);text(money(T.total),W-M,y,23,'right');y+=31;
@@ -33,7 +33,7 @@ export function invoiceCanvases(v){
  rule(y);y+=55;text('PAYMENT',M,y,45);text('NOTES',640,y,19);y+=42;
  for(let i=0;i<Math.max(paymentLines.length,noteLines.length);i++){if(y+28>H-90){page();text('PAYMENT / NOTES CONTINUED',M,y,22);y+=45;}if(paymentLines[i]!==undefined)text(paymentLines[i],M,y,18);if(noteLines[i]!==undefined)text(noteLines[i],640,y,18);y+=25;}
  y+=35;
- const footer=[v.seller.address||'[SELLER ADDRESS]',[v.seller.phone,v.seller.email].filter(Boolean).join(' | '),'Published blocklist: '+BLOCKLIST];
+ const footer=[v.seller.address||'[SELLER ADDRESS]',[v.seller.phone,v.seller.email].filter(Boolean).join(' | '),'Published blocklist: '+SHORT_BLOCKLIST];
  ensure(footer.reduce((sum,t)=>sum+wrap(t,W-2*M,16).length*23,0)+45);rule(y);y+=28;
  for(const t of footer)lines(t,M,W-2*M,16,23);
  result.forEach((canvas,i)=>{const q=canvas.getContext('2d');q.font='700 14px Arial';q.textAlign='right';q.fillText(`${i+1} / ${result.length}`,W-M,H-35);});return result;
@@ -43,19 +43,22 @@ export const basename=v=>(v.number||'ESP32-C3-invoice-draft').replace(/[^a-zA-Z0
 export async function exportPNG(v){const pages=invoiceCanvases(v);const scale=Math.min(1,24000/(pages.length*H));const canvas=document.createElement('canvas');canvas.width=Math.round(W*scale);canvas.height=Math.round(pages.length*H*scale);const ctx=canvas.getContext('2d');pages.forEach((p,i)=>ctx.drawImage(p,0,Math.round(i*H*scale),canvas.width,Math.round(H*scale)));const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));if(!blob)throw Error('Image export failed. Please try PDF or Print.');downloadBlob(blob,basename(v)+'.png');}
 export function exportPDF(v){
  const pages=invoiceCanvases(v);const enc=new TextEncoder();const chunks=[];let offset=0;const offsets=[0];
+ const fontId=3+pages.length*3;let annotationId=fontId+1;
+ const links=pages.map(page=>(page.invoiceText||[]).flatMap(text=>{const url=[INSTALLATION,SHORT_BLOCKLIST].find(url=>text.t.includes(url));return url?[{...text,url,id:annotationId++}]:[];}));
  const add=x=>{const data=typeof x==='string'?enc.encode(x):x;chunks.push(data);offset+=data.length;};
  const obj=(id,body)=>{offsets[id]=offset;add(`${id} 0 obj\n`);add(body);add('\nendobj\n');};
  add('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,`<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_,i)=>`${3+i*3} 0 R`).join(' ')}] >>`);
  for(let i=0;i<pages.length;i++){
   const pid=3+i*3;const jpeg=atob(pages[i].toDataURL('image/jpeg',0.97).split(',')[1]);const bytes=Uint8Array.from(jpeg,c=>c.charCodeAt(0));
-  obj(pid,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 ${3+pages.length*3} 0 R >> /XObject << /Im0 ${pid+1} 0 R >> >> /Contents ${pid+2} 0 R >>`);
+  obj(pid,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 ${fontId} 0 R >> /XObject << /Im0 ${pid+1} 0 R >> >> /Annots [${links[i].map(link=>`${link.id} 0 R`).join(' ')}] /Contents ${pid+2} 0 R >>`);
   offsets[pid+1]=offset;add(`${pid+1} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`);add(bytes);add('\nendstream\nendobj\n');
   // A matching text layer makes account numbers selectable in the PDF.
   const escapePDF=s=>s.replace(/[^\x20-\x7e]/g,'?').replace(/[\\()]/g,'\\$&');
   const textLayer=(pages[i].invoiceText||[]).map(a=>`BT /F1 ${(a.size*595.28/W).toFixed(3)} Tf 3 Tr 1 0 0 1 ${(a.x*595.28/W).toFixed(3)} ${(841.89-a.y*841.89/H).toFixed(3)} Tm (${escapePDF(a.t)}) Tj ET`).join('\n');
   const content='q\n595.28 0 0 841.89 0 0 cm\n/Im0 Do\nQ\n'+textLayer+'\n';obj(pid+2,`<< /Length ${enc.encode(content).length} >>\nstream\n${content}endstream`);
  }
- obj(3+pages.length*3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+ obj(fontId,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+ for(const link of links.flat()){const left=link.x*595.28/W;const bottom=841.89-(link.y+4)*841.89/H;const top=841.89-(link.y-link.size)*841.89/H;obj(link.id,`<< /Type /Annot /Subtype /Link /Rect [${left.toFixed(3)} ${bottom.toFixed(3)} 561.67 ${top.toFixed(3)}] /Border [0 0 0] /A << /S /URI /URI (${link.url}) >> >>`);}
  const xref=offset;add(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);for(let i=1;i<offsets.length;i++)add(`${String(offsets[i]).padStart(10,'0')} 00000 n \n`);add(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
  downloadBlob(new Blob(chunks,{type:'application/pdf'}),basename(v)+'.pdf');
 }

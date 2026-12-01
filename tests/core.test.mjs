@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {initialInvoice,validateInvoice,totals,parseAI,missingFields,generateInvoiceNumber,upgradeDraft,PAYMENT_ACCOUNTS} from '../core.mjs';
+import {initialInvoice,validateInvoice,totals,parseAI,missingFields,generateInvoiceNumber,upgradeDraft,PAYMENT_ACCOUNTS,DEFAULT_NOTES,PAYMENT_TERMS,SHORT_BLOCKLIST,INSTALLATION} from '../core.mjs';
 const sample=validateInvoice(initialInvoice());assert.equal(totals(sample).total,100000);assert.equal(sample.seller.phone,'081385831450');assert.equal(sample.items[0].contents.length,3);
 const sale=structuredClone(sample);sale.items[0].quantity=2;sale.discount=10000;sale.taxPercent=11;sale.shipping=20000;assert.deepEqual(totals(sale),{amounts:[200000],subtotal:200000,discount:10000,tax:20900,total:230900});
 const rounded=structuredClone(sample);rounded.items[0].unitPrice=101;rounded.taxPercent=2.5;assert.equal(totals(rounded).tax,3);
@@ -23,3 +23,7 @@ const issued={...legacy,draft:false};assert.deepEqual(upgradeDraft(issued),issue
 const custom=structuredClone(sample);custom.seller.name='Custom seller';custom.seller.address='Custom address';assert.equal(upgradeDraft(custom).seller.name,'Custom seller');assert.equal(upgradeDraft(custom).seller.address,'Custom address');
 assert.throws(()=>validateInvoice({...sample,payment:{...sample.payment,accounts:[{provider:'Blue',accountNumber:7465668467}]}}));
 console.log('PASS: seller defaults, all payment accounts, leading zeros, unique numbers, legacy draft upgrades, stable saved numbers, preservation of issued and custom invoices.');
+
+assert.equal(sample.payment.accountName,'Fauzan Afianto');assert.equal(sample.due,PAYMENT_TERMS);assert.equal(sample.notes,DEFAULT_NOTES);assert.ok(sample.notes.includes(SHORT_BLOCKLIST));assert.ok(sample.notes.includes(INSTALLATION));
+const oldDraft=structuredClone(sample);oldDraft.payment.accountName='';oldDraft.due='';oldDraft.notes='';const migratedTerms=upgradeDraft(oldDraft);assert.equal(migratedTerms.payment.accountName,'Fauzan Afianto');assert.equal(migratedTerms.due,PAYMENT_TERMS);assert.equal(migratedTerms.notes,DEFAULT_NOTES);assert.equal(migratedTerms.number,oldDraft.number);
+console.log('PASS: account holder, shipment payment terms, short resource links and draft migration.');
