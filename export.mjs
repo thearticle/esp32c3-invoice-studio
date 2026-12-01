@@ -1,4 +1,4 @@
-import {totals,money,dateLabel,missingFields,SHORT_BLOCKLIST,INSTALLATION} from './core.mjs';
+import {totals,money,dateLabel,missingFields,SHORT_BLOCKLIST,INSTALLATION} from './core.mjs?v=20261201-2';
 const W=1240,H=1754,M=70,LIME='#d7f477';
 export function invoiceCanvases(v){
  const result=[];let c,ctx,y;const T=totals(v);const draft=v.draft||missingFields(v).length>0;

@@ -1,5 +1,5 @@
-import {initialInvoice,validateInvoice,totals,money,dateLabel,missingFields,parseAI,BLOCKLIST,generateInvoiceNumber,upgradeDraft,SHORT_BLOCKLIST,INSTALLATION} from './core.mjs';
-import {exportPDF,exportPNG,downloadBlob,basename} from './export.mjs';
+import {initialInvoice,validateInvoice,totals,money,dateLabel,missingFields,parseAI,BLOCKLIST,generateInvoiceNumber,upgradeDraft,SHORT_BLOCKLIST,INSTALLATION} from './core.mjs?v=20261201-2';
+import {exportPDF,exportPNG,downloadBlob,basename} from './export.mjs?v=20261201-2';
 const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const NS='invoice-studio-v1:';let apiKey='',model='glm-5.3-flash',busy=false,activeId=null,invoice=initialInvoice(),chat=[],library=[],editOriginal=null,toastTimer;
 const greeting='Your ESP32-C3 invoice is ready to work on: 1 package at Rp100.000, including the AdBlock Engine, Type C Cable, and Heatsink & Thermal Pad.\n\nSeller Fauzan and your three payment accounts are filled in. Tell me who it’s for and any payment or delivery terms. You can also edit everything directly.';
