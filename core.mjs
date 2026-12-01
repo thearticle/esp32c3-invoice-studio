@@ -3,10 +3,14 @@ export const SHORT_BLOCKLIST='https://thearticle.github.io/adblock/';
 export const INSTALLATION='https://thearticle.github.io/adblock/setup/';
 export const PAYMENT_TERMS='Product will be shipped after payment is received.';
 export const DEFAULT_NOTES=`Blocklist Page: ${SHORT_BLOCKLIST}\nInstalasi: ${INSTALLATION}`;
+export const STORE_NAME="Thearticle's Store";
+export const STORE_TAGLINE='Just a regular tukang ngoprek store';
+export const BUYER={name:'Fauzan Afianto',address:'Gempol Asri X, 40215, Bandung',email:''};
+export const PACKING=['Packing Cardboard','Bubble Wrap','Plastic Packing'];
 export const SELLER={name:'Fauzan',address:'Gempol Asri X, 40215, Bandung',email:'',phone:'081385831450'};
 export const PAYMENT_ACCOUNTS=[{provider:'Jenius (SMBC Bank)',accountNumber:'90011236271'},{provider:'Blue (bca digital)',accountNumber:'007465668467'},{provider:'Jago',accountNumber:'109665415680'}];
 export function generateInvoiceNumber(date){const suffix=Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();return `INV-${date.replaceAll('-','')}-${suffix}`;}
-export const initialInvoice=(date='2026-11-30')=>({seller:{...SELLER},buyer:{name:'',address:'',email:''},number:generateInvoiceNumber(date),date,due:PAYMENT_TERMS,currency:'IDR',draft:true,items:[{description:'ESP32-C3 ADBLOCK',contents:['ESP32c3 AdBlock Engine','Type C Cable','Heatsink & Thermal Pad'],quantity:1,unitPrice:100000}],discount:0,taxPercent:0,shipping:0,chargesConfirmed:false,payment:{method:'Bank transfer',provider:'',accountName:'Fauzan Afianto',accountNumber:'',accounts:structuredClone(PAYMENT_ACCOUNTS)},notes:DEFAULT_NOTES,blocklist:BLOCKLIST});
+export const initialInvoice=(date='2026-11-30',includeBuyer=true)=>({detailsVersion:1,seller:{...SELLER},buyer:includeBuyer?{...BUYER}:{name:'',address:'',email:''},number:generateInvoiceNumber(date),date,due:PAYMENT_TERMS,currency:'IDR',draft:true,items:[{description:'ESP32-C3 ADBLOCK',contents:['ESP32c3 AdBlock Engine','Type C Cable','Heatsink & Thermal Pad',...PACKING],quantity:1,unitPrice:100000}],discount:0,taxPercent:0,shipping:0,chargesConfirmed:false,payment:{method:'Bank transfer',provider:'',accountName:'Fauzan Afianto',accountNumber:'',accounts:structuredClone(PAYMENT_ACCOUNTS)},notes:DEFAULT_NOTES,blocklist:BLOCKLIST});
 // Upgrade earlier drafts without rewriting issued invoices or custom seller data.
 export function upgradeDraft(v){const next=structuredClone(v);if(!next.draft)return next;
  for(const key of ['name','address','phone'])if(!next.seller[key]||(key==='phone'&&next.seller[key]==='0813 8583 1450'))next.seller[key]=SELLER[key];
@@ -17,6 +21,7 @@ export function upgradeDraft(v){const next=structuredClone(v);if(!next.draft)ret
  if(!next.notes)next.notes=DEFAULT_NOTES;
  if(!next.payment.accounts?.length&&!next.payment.provider&&!next.payment.accountNumber)next.payment.accounts=structuredClone(PAYMENT_ACCOUNTS);
  for(const item of next.items)if(item.description==='ESP32-C3 AdBlock package')item.description='ESP32-C3 ADBLOCK';
+ if(!next.detailsVersion){for(const key of ['name','address'])if(!next.buyer[key])next.buyer[key]=BUYER[key];for(const item of next.items)if(item.description==='ESP32-C3 ADBLOCK')for(const content of PACKING)if(!item.contents.includes(content))item.contents.push(content);next.detailsVersion=1;}
  return next;
 }
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -24,7 +29,7 @@ function str(v,name,max=1000){if(typeof v!=='string'||v.length>max)throw Error(`
 function num(v,name,max=1e11,nullable=false){if(nullable&&v===null)return null;if(typeof v!=='number'||!Number.isFinite(v)||v<0||v>max||!Number.isInteger(v))throw Error(`Invalid ${name}. Use a non-negative whole number.`);return v;}
 export function validateInvoice(v){
  if(!isObj(v)||!isObj(v.seller)||!isObj(v.buyer)||!isObj(v.payment))throw Error('The invoice details are incomplete. Please try again.');
- const o={seller:{},buyer:{},payment:{}};
+ const o={detailsVersion:v.detailsVersion===1?1:0,seller:{},buyer:{},payment:{}};
  for(const k of ['name','address','email','phone'])o.seller[k]=str(v.seller[k],`seller ${k}`,k==='address'?600:200);
  for(const k of ['name','address','email'])o.buyer[k]=str(v.buyer[k],`buyer ${k}`,k==='address'?600:200);
  for(const k of ['method','provider','accountName','accountNumber'])o.payment[k]=str(v.payment[k],`payment ${k}`,200);

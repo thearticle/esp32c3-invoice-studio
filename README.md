@@ -38,3 +38,7 @@ Serve the directory with any static HTTP server. ES modules require HTTP rather 
 Files: `app.mjs` handles chat and saved drafts, `core.mjs` validates details and calculates totals, and `export.mjs` renders invoice exports. The only remote service receiving invoice data is Routr. Optional Google Fonts supply interface typography.
 
 Run the calculation checks with `node tests/core.test.mjs`.
+
+## Store design
+
+The title is Thearticle's Store, with the tagline Just a regular tukang ngoprek store. The supplied draft buyer is Fauzan Afianto, Gempol Asri X, 40215, Bandung. Newly started invoices leave the buyer blank. The ESP32-C3 package includes Packing Cardboard, Bubble Wrap, and Plastic Packing alongside the engine, cable, and heatsink with thermal pad. Older drafts are upgraded once, without duplicating contents or changing their invoice numbers.

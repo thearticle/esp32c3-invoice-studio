@@ -1,4 +1,4 @@
-import {totals,money,dateLabel,missingFields,SHORT_BLOCKLIST,INSTALLATION} from './core.mjs?v=20261201-2';
+import {totals,money,dateLabel,missingFields,SHORT_BLOCKLIST,INSTALLATION,STORE_NAME,STORE_TAGLINE} from './core.mjs?v=20261201-3';
 const W=1240,H=1754,M=70,LIME='#d7f477';
 export function invoiceCanvases(v){
  const result=[];let c,ctx,y;const T=totals(v);const draft=v.draft||missingFields(v).length>0;
@@ -9,8 +9,8 @@ export function invoiceCanvases(v){
  function ensure(h){if(y+h>H-90)page();}
  function lines(t,x,width,size=19,gap=27){for(const l of wrap(t,width,size)){ensure(gap);text(l,x,y,size);y+=gap;}}
  function tableHeader(){rule(y);y+=27;text('PRODUCT / PACKAGE CONTENTS',M,y,17);text('QTY',800,y,17,'right');text('UNIT PRICE',970,y,17,'right');text('AMOUNT',W-M,y,17,'right');y+=17;rule(y);y+=35;}
- page();const sellerLines=wrap(v.seller.name||'[SELLER NAME]',W-2*M,70);for(const l of sellerLines){text(l,M,y+48,70);y+=78;}
- y+=5;text('ESP32-C3 ADBLOCK',M,y,23);y+=28;text(draft?'DRAFT':'INVOICE',M,y,17);y+=88;
+ page();const sellerLines=wrap(STORE_NAME,W-2*M,70);for(const l of sellerLines){text(l,M,y+48,70);y+=78;}
+ y+=5;text(STORE_TAGLINE,M,y,23);y+=28;text(draft?'DRAFT':'INVOICE',M,y,17);y+=88;
  const left=[dateLabel(v.date),v.buyer.name||'[BUYER NAME]',v.buyer.address||'[BUYER ADDRESS]',v.buyer.email].filter(Boolean);const middle=[v.number||'[INVOICE NUMBER]','IDR / Indonesian rupiah',v.due?'Due: '+v.due:'[PAYMENT TERMS]'];let base=y,ly=y,my=y;
  for(const t of left)for(const l of wrap(t,370,18)){text(l,M,ly,18);ly+=25;}
  for(const t of middle)for(const l of wrap(t,365,18)){text(l,485,my,18);my+=25;}
@@ -33,7 +33,7 @@ export function invoiceCanvases(v){
  rule(y);y+=55;text('PAYMENT',M,y,45);text('NOTES',640,y,19);y+=42;
  for(let i=0;i<Math.max(paymentLines.length,noteLines.length);i++){if(y+28>H-90){page();text('PAYMENT / NOTES CONTINUED',M,y,22);y+=45;}if(paymentLines[i]!==undefined)text(paymentLines[i],M,y,18);if(noteLines[i]!==undefined)text(noteLines[i],640,y,18);y+=25;}
  y+=35;
- const footer=[v.seller.address||'[SELLER ADDRESS]',[v.seller.phone,v.seller.email].filter(Boolean).join(' | '),'Published blocklist: '+SHORT_BLOCKLIST];
+ const footer=['Seller: '+(v.seller.name||'[SELLER NAME]'),v.seller.address||'[SELLER ADDRESS]',[v.seller.phone,v.seller.email].filter(Boolean).join(' | '),'Published blocklist: '+SHORT_BLOCKLIST];
  ensure(footer.reduce((sum,t)=>sum+wrap(t,W-2*M,16).length*23,0)+45);rule(y);y+=28;
  for(const t of footer)lines(t,M,W-2*M,16,23);
  result.forEach((canvas,i)=>{const q=canvas.getContext('2d');q.font='700 14px Arial';q.textAlign='right';q.fillText(`${i+1} / ${result.length}`,W-M,H-35);});return result;
@@ -57,7 +57,7 @@ export function exportPDF(v){
   const textLayer=(pages[i].invoiceText||[]).map(a=>`BT /F1 ${(a.size*595.28/W).toFixed(3)} Tf 3 Tr 1 0 0 1 ${(a.x*595.28/W).toFixed(3)} ${(841.89-a.y*841.89/H).toFixed(3)} Tm (${escapePDF(a.t)}) Tj ET`).join('\n');
   const content='q\n595.28 0 0 841.89 0 0 cm\n/Im0 Do\nQ\n'+textLayer+'\n';obj(pid+2,`<< /Length ${enc.encode(content).length} >>\nstream\n${content}endstream`);
  }
- obj(fontId,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+ obj(fontId,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
  for(const link of links.flat()){const left=link.x*595.28/W;const bottom=841.89-(link.y+4)*841.89/H;const top=841.89-(link.y-link.size)*841.89/H;obj(link.id,`<< /Type /Annot /Subtype /Link /Rect [${left.toFixed(3)} ${bottom.toFixed(3)} 561.67 ${top.toFixed(3)}] /Border [0 0 0] /A << /S /URI /URI (${link.url}) >> >>`);}
  const xref=offset;add(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);for(let i=1;i<offsets.length;i++)add(`${String(offsets[i]).padStart(10,'0')} 00000 n \n`);add(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
  downloadBlob(new Blob(chunks,{type:'application/pdf'}),basename(v)+'.pdf');
