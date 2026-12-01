@@ -32,3 +32,5 @@ assert.equal(sample.buyer.name,'Fauzan Afianto');assert.equal(sample.buyer.addre
 const earlier=structuredClone(sample);earlier.detailsVersion=0;earlier.buyer.name='';earlier.buyer.address='';earlier.items[0].contents=earlier.items[0].contents.slice(0,3);const refreshed=upgradeDraft(earlier);assert.equal(refreshed.buyer.name,'Fauzan Afianto');assert.equal(refreshed.items[0].contents.length,6);assert.equal(upgradeDraft(refreshed).items[0].contents.length,6);assert.equal(refreshed.number,earlier.number);
 const fresh=initialInvoice('2026-12-01',false);assert.equal(fresh.buyer.name,'');assert.equal(upgradeDraft(fresh).buyer.name,'');
 console.log('PASS: packing contents, buyer migration, no duplicate contents, stable invoice number, blank buyer for new sales.');
+
+const otherBuyer=structuredClone(earlier);otherBuyer.buyer.name='Another buyer';otherBuyer.buyer.address='';assert.equal(upgradeDraft(otherBuyer).buyer.address,'');

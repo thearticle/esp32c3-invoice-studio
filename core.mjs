@@ -21,7 +21,7 @@ export function upgradeDraft(v){const next=structuredClone(v);if(!next.draft)ret
  if(!next.notes)next.notes=DEFAULT_NOTES;
  if(!next.payment.accounts?.length&&!next.payment.provider&&!next.payment.accountNumber)next.payment.accounts=structuredClone(PAYMENT_ACCOUNTS);
  for(const item of next.items)if(item.description==='ESP32-C3 AdBlock package')item.description='ESP32-C3 ADBLOCK';
- if(!next.detailsVersion){for(const key of ['name','address'])if(!next.buyer[key])next.buyer[key]=BUYER[key];for(const item of next.items)if(item.description==='ESP32-C3 ADBLOCK')for(const content of PACKING)if(!item.contents.includes(content))item.contents.push(content);next.detailsVersion=1;}
+ if(!next.detailsVersion){if((!next.buyer.name&&!next.buyer.address)||next.buyer.name===BUYER.name)for(const key of ['name','address'])if(!next.buyer[key])next.buyer[key]=BUYER[key];for(const item of next.items)if(item.description==='ESP32-C3 ADBLOCK')for(const content of PACKING)if(!item.contents.includes(content))item.contents.push(content);next.detailsVersion=1;}
  return next;
 }
 const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
