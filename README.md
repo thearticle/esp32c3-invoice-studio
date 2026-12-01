@@ -42,3 +42,7 @@ Run the calculation checks with `node tests/core.test.mjs`.
 ## Store design
 
 The title is Thearticle's Store, with the tagline Just a regular tukang ngoprek store. The supplied draft buyer is Fauzan Afianto, Gempol Asri X, 40215, Bandung. Newly started invoices leave the buyer blank. The ESP32-C3 package includes Packing Cardboard, Bubble Wrap, and Plastic Packing alongside the engine, cable, and heatsink with thermal pad. Older drafts are upgraded once, without duplicating contents or changing their invoice numbers.
+
+Seller email: fauzan@afianto.dev, with a mail link in the preview and PDF exports.
+
+The invoice header shows only an enlarged invoice number. Bank account numbers are emphasized, and product/totals grids use translucent borders in the preview, PDF and PNG. Payment terms remain in the payment section.

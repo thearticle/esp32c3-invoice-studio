@@ -6,3 +6,16 @@
 @media print{@page{size:A4;margin:12mm}body{background:white}.topbar,.chat-panel,.document-toolbar,.document-meta,.notice,.document-bottom,.editor,dialog,.toast{display:none!important}.workspace{display:block}.document-panel{padding:0}#preview-wrap{display:block!important}.invoice{max-width:none;margin:0;min-height:260mm;padding:0;box-shadow:none;background:var(--lime)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:10pt}.invoice .seller-name{font-size:38pt}.invoice-head{grid-template-columns:1fr 1fr auto;margin-top:30pt}.invoice-head h2{grid-column:auto}.invoice-table th{font-size:8pt}.invoice-table{font-size:9pt}.invoice-table small{font-size:8pt}.invoice-totals{width:55%;margin:60pt 0 60pt auto}.invoice-bottom{break-inside:avoid}.invoice-table tr{break-inside:avoid}.invoice-head{break-inside:avoid}a{text-decoration:none}}
 
 .bank-option{display:block;margin-top:9px}.bank-number{display:flex;align-items:center;gap:8px;font-weight:700;user-select:all}.copy-account{font-size:10px;padding:3px 7px;border:1px solid #687632;background:transparent;border-radius:4px;user-select:none}.copy-account:hover{background:#c4df65}@media print{.copy-account{display:none!important}.bank-number{display:block}}
+
+/* Invoice readability refinements */
+.invoice-number{font-size:18px;line-height:1.35;font-weight:900;letter-spacing:-.2px;overflow-wrap:anywhere}
+.bank-option{margin-top:15px}.bank-option>span:first-child{display:block;font-size:12px;font-weight:700;margin-bottom:3px}
+.bank-number{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:22px;line-height:1.5;letter-spacing:.6px;font-weight:800;gap:12px;flex-wrap:wrap}
+.copy-account{font-family:'DM Sans',Arial,sans-serif;font-size:11px;letter-spacing:0;padding:5px 9px;background:#191c16;color:#fff;border-color:#191c16}
+.copy-account:hover{background:#3c4530;color:white}
+.invoice-table th,.invoice-table td{border:1px solid rgba(8,10,5,.17);background:transparent;padding-left:10px;padding-right:10px}
+.invoice-table th:not(:first-child),.invoice-table td:not(:first-child){padding-right:10px}
+.invoice-totals>div{border:1px solid rgba(8,10,5,.17);margin-bottom:-1px;padding:7px 9px;background:transparent}
+.invoice-totals .grand{border:1px solid rgba(8,10,5,.3);margin-top:10px;padding:10px 9px}
+@media(max-width:760px){.payment-grid{grid-template-columns:1fr}.bank-number{font-size:22px}.invoice-number{font-size:17px}.invoice-table th,.invoice-table td{padding-left:6px;padding-right:6px}.invoice-totals{width:100%}}
+@media print{.invoice-number{font-size:15pt}.bank-number{font-size:15pt}.payment-grid{grid-template-columns:1fr 1fr}}

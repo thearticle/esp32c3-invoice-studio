@@ -34,3 +34,5 @@ const fresh=initialInvoice('2026-12-01',false);assert.equal(fresh.buyer.name,'')
 console.log('PASS: packing contents, buyer migration, no duplicate contents, stable invoice number, blank buyer for new sales.');
 
 const otherBuyer=structuredClone(earlier);otherBuyer.buyer.name='Another buyer';otherBuyer.buyer.address='';assert.equal(upgradeDraft(otherBuyer).buyer.address,'');
+
+assert.equal(sample.seller.email,'fauzan@afianto.dev');const emailUpgrade=structuredClone(sample);emailUpgrade.seller.email='';assert.equal(upgradeDraft(emailUpgrade).seller.email,'fauzan@afianto.dev');
