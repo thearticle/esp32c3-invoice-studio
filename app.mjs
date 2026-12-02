@@ -1,4 +1,4 @@
-import {mountDeliveryLink} from './delivery-link.mjs';
+import {mountDeliveryLink} from './delivery-link.mjs?v=4';
 import {mountShipping} from './shipping.mjs?v=20261201-9';
 import {initialInvoice,validateInvoice,totals,money,dateLabel,missingFields,parseAI,BLOCKLIST,generateInvoiceNumber,upgradeDraft,SHORT_BLOCKLIST,INSTALLATION,STORE_NAME,STORE_TAGLINE,coordinateURL,WHATSAPP,rawAccount,formatAccount} from './core.mjs?v=20261201-9';
 import {exportPDF,exportPNG,downloadBlob,basename} from './export.mjs?v=20261201-9';
