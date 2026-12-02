@@ -1,3 +1,4 @@
+import {mountDeliveryLink} from './delivery-link.mjs';
 import {mountShipping} from './shipping.mjs?v=20261201-9';
 import {initialInvoice,validateInvoice,totals,money,dateLabel,missingFields,parseAI,BLOCKLIST,generateInvoiceNumber,upgradeDraft,SHORT_BLOCKLIST,INSTALLATION,STORE_NAME,STORE_TAGLINE,coordinateURL,WHATSAPP,rawAccount,formatAccount} from './core.mjs?v=20261201-9';
 import {exportPDF,exportPNG,downloadBlob,basename} from './export.mjs?v=20261201-9';
@@ -85,3 +86,5 @@ mountShipping({getInvoice:()=>invoice,canOpen:()=>{if(busy){notify('Wait for the
 
 function fitPreview(){const paper=$('invoice'),wrap=$('preview-wrap');paper.style.transform='';paper.style.width='';wrap.style.height='';wrap.classList.toggle('one-page-frame',invoice.layout.onePage);if(!invoice.layout.onePage||wrap.hidden)return;const width=Math.min(850,wrap.clientWidth);paper.style.width=width+'px';const height=paper.scrollHeight+2,target=width*297/210;const scale=Math.min(1,target/height);paper.style.transformOrigin='top center';paper.style.transform='scale('+scale+')';wrap.style.height=target+'px';}
 window.addEventListener('resize',()=>requestAnimationFrame(fitPreview));
+
+mountDeliveryLink({getInvoice:()=>invoice,canOpen:()=>{if(busy){notify('Wait for the assistant before creating a ticket.');return false;}return applyEditor(false);}});
