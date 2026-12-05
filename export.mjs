@@ -1,11 +1,11 @@
-import {totals,money,dateLabel,missingFields,SHORT_BLOCKLIST,INSTALLATION,STORE_NAME,STORE_TAGLINE,coordinateURL,WHATSAPP,rawAccount,formatAccount} from './core.mjs?v=20261201-9';
+import {totals,money,dateLabel,missingFields,SHORT_BLOCKLIST,INSTALLATION,BUYER_RESOURCES,customInvoiceNotes,STORE_NAME,STORE_TAGLINE,coordinateURL,WHATSAPP,rawAccount,formatAccount} from './core.mjs?v=buyer-resources';
 const W=1240,H=1754,M=64,BG='#111c14',TEXT='#e0eddd',MUTED='#a4b59e',ACCENT='#bcff73',LINK='#76e9ff',GRID='#344c32';
 export function invoiceCanvases(v){
  const result=[];const onePage=!!v.layout?.onePage,detailScale=v.layout?.scale||1,ops=[];const T=totals(v);const draft=v.draft||missingFields(v).length>0;let c,ctx,y;
- function text(t,x,baseline,size=18,color=TEXT,bold=false,align='left',copyText=null){
-  size*=detailScale;const isLink=[INSTALLATION,SHORT_BLOCKLIST,WHATSAPP].some(url=>String(t).includes(url))||(v.seller.email&&String(t).includes(v.seller.email))||(v.seller.coordinates&&coordinateURL(v.seller.coordinates)&&String(t).includes(v.seller.coordinates));if(isLink)color=LINK;
+ function text(t,x,baseline,size=18,color=TEXT,bold=false,align='left',copyText=null,url=null){
+  size*=detailScale;const isLink=url||[INSTALLATION,SHORT_BLOCKLIST,WHATSAPP].some(url=>String(t).includes(url))||(v.seller.email&&String(t).includes(v.seller.email))||(v.seller.coordinates&&coordinateURL(v.seller.coordinates)&&String(t).includes(v.seller.coordinates));if(isLink)color=LINK;
   ctx.font=`${bold?'700':'400'} ${size}px "Courier New",Courier,monospace`;ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(String(t),x,baseline);
-  const width=ctx.measureText(String(t)).width;const left=align==='right'?x-width:align==='center'?x-width/2:x;if(isLink){ctx.strokeStyle=LINK;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,baseline+4);ctx.lineTo(left+width,baseline+4);ctx.stroke();}(c.invoiceText??=[]).push({t:copyText??String(t),x:left,y:baseline,size});
+  const width=ctx.measureText(String(t)).width;const left=align==='right'?x-width:align==='center'?x-width/2:x;if(isLink){ctx.strokeStyle=LINK;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,baseline+4);ctx.lineTo(left+width,baseline+4);ctx.stroke();}(c.invoiceText??=[]).push({t:copyText??String(t),x:left,y:baseline,size,url});
  }
  function wrap(t,width,size=18){size*=detailScale;ctx.font=`400 ${size}px "Courier New",Courier,monospace`;const out=[];for(const paragraph of String(t).split('\n')){let line='';for(const word of paragraph.split(/\s+/)){if(line&&ctx.measureText(line+' '+word).width>width){out.push(line);line='';}if(ctx.measureText(word).width>width){for(const ch of word){if(ctx.measureText(line+ch).width>width){out.push(line);line='';}line+=ch;}}else line+=(line?' ':'')+word;}out.push(line);}return out;}
  function line(yy,color=GRID,x1=M,x2=W-M){ctx.strokeStyle=color;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x1,yy);ctx.lineTo(x2,yy);ctx.stroke();}
@@ -37,8 +37,14 @@ export function invoiceCanvases(v){
  for(let start=0;start<accounts.length;start+=3){ensure(130);const group=accounts.slice(start,start+3),width=(W-2*M-24)/3;for(let j=0;j<group.length;j++){const a=group[j],x=M+j*(width+12);box(x,y,width,102);let bankY=y+25;for(const row of wrap(a.provider||'Bank not specified',width-28,16)){text(row,x+14,bankY,16,MUTED);bankY+=20;}text(a.accountNumber?formatAccount(a.accountNumber):'Not set',x+14,Math.max(bankY+21,y+76),29,ACCENT,true,'left',a.accountNumber?rawAccount(a.accountNumber):null);}y+=116;}
  if(!accounts.length){block('Payment account not specified',M,W-2*M,18,MUTED);}
  ensure(100);label('PAYMENT PROOF',M,y+14);text('Send transfer proof to our WhatsApp:',M,y+44,18,TEXT);text(WHATSAPP,M,y+73,21,ACCENT,true);y+=103;
- const termLines=wrap(v.due||'Payment terms not specified',510,17),noteLines=wrap(v.notes,510,17);const resourceHeight=Math.max(termLines.length,noteLines.length)*24+60;ensure(resourceHeight+40);line(y);y+=31;text('// PAYMENT & DELIVERY TERMS',M,y,16,ACCENT,true);text('// NOTES & RESOURCES',650,y,16,ACCENT,true);y+=30;
+ const termLines=wrap(v.due||'Payment terms not specified',510,17),noteLines=wrap(customInvoiceNotes(v.notes),510,17);const resourceHeight=Math.max(termLines.length,noteLines.length)*24+60;ensure(resourceHeight+40);line(y);y+=31;text('// PAYMENT & DELIVERY TERMS',M,y,16,ACCENT,true);text('// NOTES & RESOURCES',650,y,16,ACCENT,true);y+=30;
  for(let i=0;i<Math.max(termLines.length,noteLines.length);i++){ensure(26);if(termLines[i]!==undefined)text(termLines[i],M,y,17,MUTED);if(noteLines[i]!==undefined)text(noteLines[i],650,y,17,MUTED);y+=24;}y+=28;
+ ensure(132);text('// PANDUAN PEMBELI',M,y,16,ACCENT,true);y+=27;
+ for(const {label,url} of BUYER_RESOURCES){
+  text(label,M,y,17,TEXT,true);y+=22;
+  text(url,M,y,17,LINK,false,'left',null,url);y+=27;
+ }
+ y+=12;
  const footer=[v.seller.address,...(v.seller.coordinates?['Coordinates: '+v.seller.coordinates]:[]),[v.seller.phone,v.seller.email].filter(Boolean).join(' | ')].filter(Boolean);const footerRows=footer.flatMap(t=>wrap(t,W-2*M,17));ensure(footerRows.length*25+40);y=Math.max(y,H-155-footerRows.length*25);line(y);y+=33;for(const row of footerRows){text(row,M,y,17,MUTED);y+=25;}
  if(onePage){const original=c;const logicalHeight=Math.max(H,y+90);const fit=Math.min(1,(H-64)/logicalHeight);const output=document.createElement('canvas');output.width=W;output.height=H;const paint=output.getContext('2d');paint.fillStyle=BG;paint.fillRect(0,0,W,H);const dx=(W-W*fit)/2,dy=32;paint.save();paint.translate(dx,dy);paint.scale(fit,fit);for(const op of ops){if(op.set)paint[op.set]=op.value;else paint[op.call](...op.args);}paint.restore();paint.strokeStyle=GRID;paint.strokeRect(30,30,W-60,H-60);output.invoiceText=(original.invoiceText||[]).map(t=>({...t,x:dx+t.x*fit,y:dy+t.y*fit,size:t.size*fit}));result.splice(0,result.length,output);}
  result.forEach((canvas,i)=>{const q=canvas.getContext('2d');q.font='400 14px "Courier New",Courier,monospace';q.fillStyle=MUTED;q.textAlign='right';q.fillText(`${i+1} / ${result.length}`,W-M,H-44);});return result;
@@ -49,7 +55,7 @@ export async function exportPNG(v){const pages=invoiceCanvases(v);const scale=Ma
 export function exportPDF(v,{download=true}={}){
  const pages=invoiceCanvases(v);const enc=new TextEncoder();const chunks=[];let offset=0;const offsets=[0];
  const fontId=3+pages.length*3;let annotationId=fontId+1;
- const links=pages.map(page=>(page.invoiceText||[]).flatMap(text=>{const url=[INSTALLATION,SHORT_BLOCKLIST,WHATSAPP].find(url=>text.t.includes(url))||(v.seller.email&&text.t.includes(v.seller.email)?'mailto:'+encodeURIComponent(v.seller.email):null)||(v.seller.coordinates&&text.t.includes(v.seller.coordinates)?coordinateURL(v.seller.coordinates):null);return url?[{...text,url,id:annotationId++}]:[];}));
+ const links=pages.map(page=>(page.invoiceText||[]).flatMap(text=>{const url=text.url||[INSTALLATION,SHORT_BLOCKLIST,WHATSAPP].find(url=>text.t.includes(url))||(v.seller.email&&text.t.includes(v.seller.email)?'mailto:'+encodeURIComponent(v.seller.email):null)||(v.seller.coordinates&&text.t.includes(v.seller.coordinates)?coordinateURL(v.seller.coordinates):null);return url?[{...text,url,id:annotationId++}]:[];}));
  const add=x=>{const data=typeof x==='string'?enc.encode(x):x;chunks.push(data);offset+=data.length;};
  const obj=(id,body)=>{offsets[id]=offset;add(`${id} 0 obj\n`);add(body);add('\nendobj\n');};
  add('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,`<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_,i)=>`${3+i*3} 0 R`).join(' ')}] >>`);

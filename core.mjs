@@ -5,6 +5,11 @@ export const SHORT_BLOCKLIST='https://thearticle.github.io/adblock/';
 export const INSTALLATION='https://thearticle.github.io/adblock/setup/';
 export const PAYMENT_TERMS='Product will be shipped after payment is received.';
 export const DEFAULT_NOTES=`Blocklist Page: ${SHORT_BLOCKLIST}\nInstalasi: ${INSTALLATION}`;
+export const BUYER_RESOURCES=[
+ {label:'Instalasi tahap 1',url:'https://thearticle.github.io/c3-adblock-blocklist/'},
+ {label:'Lihat daftar domain yang diblokir',url:BLOCKLIST}
+];
+export const customInvoiceNotes=notes=>notes===DEFAULT_NOTES?'':notes;
 export const STORE_NAME="Thearticle's Store";
 export const STORE_TAGLINE='Just a regular tukang ngoprek store';
 export const BUYER={name:'Fauzan Afianto',address:'Gempol Asri X, 40215, Bandung',email:'',phone:''};
